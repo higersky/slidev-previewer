@@ -1,0 +1,7 @@
+/target
+node_modules/
+*.slidevdeck
+dist/
+.DS_Store
+crates/slidev-preview/gen/
+__pycache__/

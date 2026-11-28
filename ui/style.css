@@ -1,0 +1,1156 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-hover: #f1f3f6;
+  --surface-active: #e8ebef;
+  --text: #16181d;
+  --muted: #5f6673;
+  --faint: #6e7684;
+  --border: #e3e6eb;
+  --accent: #5b5bd6;
+  --accent-soft: rgba(91, 91, 214, 0.1);
+  --accent-text: #ffffff;
+  --error: #b93815;
+  --error-soft: rgba(185, 56, 21, 0.08);
+  --ok: #15803d;
+  --ok-soft: rgba(21, 128, 61, 0.16);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 32px -20px rgba(15, 23, 42, 0.22);
+  --shadow-pop: 0 10px 30px -10px rgba(15, 23, 42, 0.25),
+    0 2px 6px rgba(15, 23, 42, 0.08);
+  --titlebar-height: 0px;
+  --titlebar-bg: var(--bg);
+  --titlebar-border: var(--border);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --surface: #191b1f;
+    --surface-hover: #22252b;
+    --surface-active: #2b3038;
+    --text: #edeef2;
+    --muted: #a4abb8;
+    --faint: #8b93a1;
+    --border: #2a2e35;
+    --accent: #8b8bf5;
+    --accent-soft: rgba(139, 139, 245, 0.14);
+    --accent-text: #111214;
+    --error: #fb923c;
+    --error-soft: rgba(251, 146, 60, 0.14);
+    --ok: #4ade80;
+    --ok-soft: rgba(74, 222, 128, 0.18);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35),
+      0 18px 40px -24px rgba(0, 0, 0, 0.7);
+    --shadow-pop: 0 14px 36px -12px rgba(0, 0, 0, 0.8),
+      0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+}
+
+/* Translucent surfaces only when the window has a compositor backdrop
+   (Windows 11 Mica); otherwise the opaque palette above is used. */
+html[data-backdrop="mica"] {
+  --bg: transparent;
+  --surface: rgba(255, 255, 255, 0.74);
+  --surface-hover: rgba(255, 255, 255, 0.56);
+  --surface-active: rgba(255, 255, 255, 0.42);
+  --border: rgba(15, 23, 42, 0.1);
+  --titlebar-bg: rgba(255, 255, 255, 0.42);
+  --titlebar-border: rgba(15, 23, 42, 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+  html[data-backdrop="mica"] {
+    --surface: rgba(25, 27, 31, 0.72);
+    --surface-hover: rgba(34, 37, 43, 0.66);
+    --surface-active: rgba(43, 48, 56, 0.6);
+    --border: rgba(255, 255, 255, 0.1);
+    --titlebar-bg: rgba(17, 18, 20, 0.42);
+    --titlebar-border: rgba(255, 255, 255, 0.08);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+html {
+  height: 100%;
+}
+
+body {
+  min-height: 100%;
+}
+
+html[data-backdrop="mica"],
+html[data-backdrop="mica"] body {
+  background: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+    "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
+    "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.titlebar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 95;
+  height: var(--titlebar-height);
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+html[data-chrome="custom"] {
+  --titlebar-height: 40px;
+}
+
+html[data-chrome="custom"] .titlebar {
+  display: flex;
+}
+
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding-left: 4px;
+  min-width: 0;
+}
+
+.titlebar-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, var(--accent), #8b5cf6);
+}
+
+.titlebar-mark span {
+  display: block;
+  height: 1.5px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.titlebar-mark span:nth-child(2) {
+  width: 70%;
+}
+
+.titlebar-mark span:nth-child(3) {
+  width: 45%;
+}
+
+.titlebar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin-left: auto;
+}
+
+.window-control {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+.window-control:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.window-control:active:not(:disabled) {
+  transform: none;
+}
+
+.window-control.close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+.window-control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.window-icon {
+  width: 11px;
+  height: 11px;
+}
+
+.shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  /* Fill the viewport exactly: children share the available height instead
+     of growing the page. The recents panel shrinks first (flex-shrink with
+     min-height floors below); below its floor the page itself scrolls. */
+  height: calc(100vh - var(--titlebar-height));
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.mark {
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 13px;
+  background: linear-gradient(145deg, var(--accent), #8b5cf6);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 11px;
+  box-shadow: var(--shadow);
+}
+
+.mark span {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.mark span:nth-child(2) {
+  width: 70%;
+}
+
+.mark span:nth-child(3) {
+  width: 45%;
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.subtitle {
+  margin: 3px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease,
+    color 0.15s ease, opacity 0.15s ease, transform 0.06s ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.primary {
+  height: 36px;
+  padding: 0 16px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+  font-size: 13px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.primary:hover {
+  filter: brightness(1.06);
+}
+
+.ghost {
+  height: 36px;
+  padding: 0 14px;
+  background: var(--surface);
+  border-color: var(--border);
+  color: var(--text);
+  font-size: 13px;
+}
+
+.ghost:hover {
+  background: var(--surface-hover);
+}
+
+.settings-button {
+  width: 36px;
+  height: 36px;
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.settings-button:hover {
+  background: var(--surface-hover);
+}
+
+.quiet {
+  min-height: 28px;
+  padding: 0 8px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  border-radius: 8px;
+}
+
+.quiet:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.icon-button {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 8px;
+}
+
+.icon-button:hover:not(:disabled) {
+  background: var(--surface-active);
+  color: var(--text);
+}
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 4px 6px 6px;
+  box-shadow: var(--shadow);
+}
+
+.panel + .panel {
+  margin-top: 14px;
+}
+
+#recents-panel {
+  /* Fill the space below the hero; the list or the empty state take it. */
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#shares-panel {
+  /* The shares panel does not grow the page: several concurrent shares
+     scroll inside the panel instead. */
+  flex: 0 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+#settings {
+  flex: none;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 6px;
+}
+
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* The frost lives on the page content itself (see the .modal-open rule):
+     backdrop-filter renders inconsistently in this WebView, so the overlay
+     only dims slightly and catches clicks. */
+  background: transparent;
+  z-index: 40;
+}
+
+/* Blurring the page content is the guaranteed frosted-glass path: a plain
+   filter on the content always renders, unlike a backdrop-filter sampling
+   what is behind the overlay. */
+body.modal-open .shell,
+body.modal-open .titlebar {
+  /* Gentle desaturation settles the accent color blobs into the frosted
+   * plate; heavy saturation would instead make them glow. */
+  filter: blur(14px) saturate(0.7);
+  pointer-events: none;
+}
+
+.dialog {
+  width: min(420px, calc(100vw - 48px));
+  /* Opaque even under Mica: a modal must not let the dark scrim show
+     through; the Mica surface tint is for in-page panels only. */
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 18px 20px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  .dialog {
+    background: #191b1f;
+  }
+}
+
+.dialog h2 {
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.dialog .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 12px;
+  font-size: 12px;
+  color: var(--muted);
+  border: none;
+  padding: 0;
+}
+
+.dialog input[type="text"] {
+  width: 100%;
+  padding: 7px 9px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--text);
+  /* Opaque fill: `--bg` is transparent under Mica, and the 10%-alpha
+     border is invisible against it. The fill matches the dialog, so the
+     border carries the whole 3:1 non-text boundary (WCAG 1.4.11). */
+  background: #ffffff;
+  border: 1px solid #8b919a;
+  border-radius: 6px;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dialog input[type="text"] {
+    background: #23262b;
+    border-color: #656c78;
+  }
+}
+
+.dialog .dir-row {
+  display: flex;
+  gap: 6px;
+}
+
+.dialog .dir-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.dialog fieldset legend {
+  padding: 0;
+}
+
+.manager-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-right: 14px;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.dialog-error {
+  margin: 0 0 10px;
+  font-size: 12px;
+  color: var(--error, #c33);
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.share-head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+h2 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+
+.recents,
+.shares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Multiple concurrent shares scroll inside their panel too; the only
+   element allowed to grow the page is the recents list's floor. */
+.shares {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.recents {
+  flex: 1;
+  /* Three rows is the smallest still-usable list; below that the page
+     gives up on its no-scroll guarantee and lets the panel overflow. */
+  min-height: 120px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* An empty list must not take space from the empty state below it. */
+.recents:empty {
+  display: none;
+}
+
+.recents-item {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.recents-item + .recents-item {
+  border-top: 1px solid var(--border);
+}
+
+.recents-item:hover {
+  background: var(--surface-hover);
+}
+
+.deck {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: inherit;
+  border-radius: 10px;
+}
+
+.deck:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.deck-badge {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.deck-badge .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.recents-item.missing .deck-badge {
+  background: var(--surface-active);
+  color: var(--faint);
+}
+
+.recents-item.missing .deck-title {
+  color: var(--faint);
+}
+
+.deck-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.deck-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.deck-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.deck-meta {
+  flex: none;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.deck-path {
+  color: var(--faint);
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  font-size: 11.5px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-more {
+  margin-right: 4px;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  padding: 36px 24px 32px;
+  margin: 0 8px 6px;
+}
+
+.empty-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+
+.empty-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.empty-text {
+  margin: 4px 0 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.empty-action {
+  margin-top: 12px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.empty-action:hover {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+.share-note {
+  color: var(--muted);
+  font-size: 11.5px;
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-item {
+  padding: 8px 14px 12px;
+}
+
+.share-item + .share-item {
+  border-top: 1px solid var(--border);
+}
+
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.share-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  font-size: 13.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.share-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px 4px 3px 10px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.share-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Menlo, monospace;
+  font-size: 11.5px;
+  color: var(--text);
+}
+
+.share-link .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+.share-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid color-mix(in srgb, var(--error) 30%, transparent);
+  border-radius: 8px;
+  background: var(--error-soft);
+  color: var(--error);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.share-stop:hover {
+  background: color-mix(in srgb, var(--error) 15%, transparent);
+}
+
+.share-stop .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.settings {
+  padding: 0 0 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.settings-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 10px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.settings-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 0 6px 0 2px;
+}
+
+.back-button .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.settings-body {
+  padding: 0;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 16px;
+}
+
+.setting + .setting {
+  border-top: 1px solid var(--border);
+}
+
+.setting-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.setting-title {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.setting-desc {
+  margin: 3px 0 0;
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.setting-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 7px 0 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.setting-status::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.setting-status.ok::before {
+  background: var(--ok);
+}
+
+.setting-detail {
+  margin: 2px 0 0;
+  color: var(--faint);
+  font-size: 11px;
+  word-break: break-all;
+}
+
+#assoc-toggle {
+  flex: none;
+}
+
+#lang-select {
+  flex: none;
+  height: 32px;
+  min-width: 172px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+}
+
+#lang-select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.settings-note {
+  margin: 0;
+  padding: 0 16px 16px;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+body.settings-open #recents-panel,
+body.settings-open #shares-panel {
+  display: none !important;
+}
+
+body.settings-open .actions {
+  display: none;
+}
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--faint);
+  font-size: 11.5px;
+  padding: 18px 4px 0;
+}
+
+.hint {
+  letter-spacing: 0.01em;
+}
+
+.menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 172px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+  animation: menu-in 0.12s ease-out;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 32px;
+  padding: 0 9px;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 12.5px;
+  text-align: left;
+}
+
+.menu-item:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--surface-hover);
+}
+
+.menu-item .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--muted);
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+.toasts {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 40px));
+  z-index: 110;
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 12px 11px 14px;
+  box-shadow: var(--shadow-pop);
+  font-size: 12.5px;
+  animation: toast-in 0.16s ease-out;
+}
+
+.toast::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+.toast.ok::before {
+  background: var(--ok);
+}
+
+.toast.error::before {
+  background: var(--error);
+}
+
+.toast span {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.toast button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 10px;
+  font-size: 12px;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+
+.toast button:hover {
+  background: var(--surface-hover);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

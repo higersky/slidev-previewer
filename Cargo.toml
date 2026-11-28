@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/slidev-pack-core",
+    "crates/slidev-pack-cli",
+    "crates/slidev-preview",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+license = "Apache-2.0"
+repository = "https://github.com/higersky/slidev-previewer"
+readme = "README.md"
+
+[workspace.dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

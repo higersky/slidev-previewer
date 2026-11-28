@@ -1,0 +1,19 @@
+[package]
+name = "slidev-pack-cli"
+description = "CLI packager for Slidev static builds"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+
+[[bin]]
+name = "slidev-pack"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = { workspace = true }
+clap = { version = "4", features = ["derive"] }
+serde_json = { workspace = true }
+slidev-pack-core = { path = "../slidev-pack-core" }

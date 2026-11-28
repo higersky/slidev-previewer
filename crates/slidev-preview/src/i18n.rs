@@ -1,0 +1,116 @@
+use std::collections::BTreeMap;
+use std::sync::LazyLock;
+
+use slidev_pack_core::i18n::Catalogs;
+
+/// The preview's catalogs; adding a language is one more line here.
+static CATALOGS: LazyLock<Catalogs> = LazyLock::new(|| {
+    Catalogs::new(&[
+        ("en", include_str!("../locales/en.json")),
+        ("zh-cn", include_str!("../locales/zh-CN.json")),
+    ])
+});
+
+pub fn t(key: &str) -> &str {
+    CATALOGS.message(key)
+}
+
+pub fn f(key: &str, args: &[(&str, &str)]) -> String {
+    CATALOGS.format(key, args)
+}
+
+/// Messages sent to the library window (`ui.*` only). The frontend renders
+/// whatever language the backend selected.
+pub fn ui_messages() -> BTreeMap<String, String> {
+    CATALOGS
+        .active()
+        .messages()
+        .iter()
+        .filter(|(key, _)| key.starts_with("ui."))
+        .map(|(key, value)| (key.clone(), value.clone()))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn keys_in(source: &str, needle: &str) -> Vec<String> {
+        let mut keys = Vec::new();
+        let mut rest = source;
+        while let Some(position) = rest.find(needle) {
+            let after = &rest[position + needle.len()..];
+            let Some(end) = after.find('"') else {
+                break;
+            };
+            keys.push(after[..end].to_string());
+            rest = &after[end..];
+        }
+        keys
+    }
+
+    #[test]
+    fn ui_references_have_messages() {
+        let html = include_str!("../../../ui/index.html");
+        let script = include_str!("../../../ui/app.js");
+        let mut referenced = keys_in(html, "data-i18n=\"");
+        referenced.extend(keys_in(html, "data-i18n-title=\""));
+        referenced.extend(keys_in(html, "data-i18n-aria=\""));
+        referenced.extend(keys_in(script, "t(\""));
+        assert!(!referenced.is_empty());
+        for key in referenced {
+            if !key.starts_with("ui.") && !key.starts_with("preview.") {
+                // False positive such as `createElement("div")`.
+                continue;
+            }
+            assert!(
+                CATALOGS.catalog("en").unwrap().contains(&key),
+                "missing locale key referenced by the UI: {key}"
+            );
+        }
+    }
+
+    #[test]
+    fn preview_messages_exist() {
+        let english = CATALOGS.catalog("en").unwrap();
+        assert!(english.contains("preview.error.extract"));
+        assert!(english.contains("preview.cli.help"));
+        assert!(english.contains("ui.locale"));
+    }
+
+    fn source_keys<'a>(source: &'a str, prefix: &str) -> Vec<&'a str> {
+        let mut found = Vec::new();
+        let mut rest = source;
+        while let Some(position) = rest.find(prefix) {
+            let after = &rest[position + prefix.len()..];
+            let Some(end) = after.find('"') else {
+                break;
+            };
+            found.push(&rest[position + 1..position + prefix.len() + end]);
+            rest = &after[end..];
+        }
+        found
+    }
+
+    #[test]
+    fn source_keys_are_localized() {
+        let english = CATALOGS.catalog("en").unwrap();
+        for source in [
+            include_str!("main.rs"),
+            include_str!("server.rs"),
+            include_str!("protocol.rs"),
+            include_str!("document.rs"),
+            include_str!("association.rs"),
+            include_str!("settings.rs"),
+        ] {
+            for key in source_keys(source, "\"preview.") {
+                assert!(english.contains(key), "missing preview locale key: {key}");
+            }
+        }
+    }
+
+    #[test]
+    fn every_locale_covers_the_default() {
+        CATALOGS.assert_parity();
+    }
+}

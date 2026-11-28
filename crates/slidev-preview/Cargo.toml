@@ -1,0 +1,32 @@
+[package]
+name = "slidev-preview"
+description = "Desktop previewer for packaged Slidev decks"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+readme.workspace = true
+
+[dependencies]
+slidev-pack-core = { path = "../slidev-pack-core" }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+mime_guess = "2"
+percent-encoding = "2"
+axum = "0.8"
+if-addrs = "0.15"
+uuid = { version = "1", features = ["v4"] }
+tempfile = "3"
+
+[target.'cfg(windows)'.dependencies]
+window-vibrancy = "0.8.1"
+
+[target.'cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))'.dependencies]
+tauri-plugin-single-instance = "2"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
