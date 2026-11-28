@@ -66,9 +66,15 @@ slidev-pack info q4-review.slidevdeck --json
 
 # 解包（默认输出到与文件同名的目录）
 slidev-pack unpack q4-review.slidevdeck -o ./out
+
+# 把演示文稿和预览器合并成一个可直接携带的 .exe
+slidev-pack bundle q4-review.slidevdeck            # -> q4-review.exe
+slidev-pack bundle q4-review.slidevdeck -o "Q4 Review.exe" --viewer path/to/slidev-preview.exe
 ```
 
 `pack` 要求源目录里有 `index.html`，并拒绝把归档写进同一个目录。`unpack` 默认拒绝非空的目标目录，加 `--force` 可覆盖。
+
+`bundle` 从 `slidev-pack` 所在目录（或 `--viewer` 指定）取 `slidev-preview[.exe]`，把演示文稿和一个 32 字节的尾部记录接在后面。产物是一个普通的可执行文件：双击即可用预览器打开这份演示文稿，无需安装。目标机器需要 WebView2 Runtime（Windows 11 自带）。输出默认为演示文稿旁的 `<deck>.exe`；`--force` 覆盖已有文件。
 
 ## 桌面应用
 
@@ -90,6 +96,8 @@ slidev-preview ./q4-review.slidevdeck   # 直接打开一份演示文稿
 通过文件关联或命令行打开时，只显示演示文稿窗口；最后一个演示文稿窗口关闭后再显示主窗口。
 
 Windows 上主窗口使用自绘标题栏，Windows 11 启用 Mica 材质，Windows 10 回退为不透明背景。macOS 和 Linux 使用系统原生标题栏。
+
+合并后的 `.exe`（见 [`slidev-pack bundle`](#命令行)）以便携模式运行：只打开内嵌的演示文稿，没有主窗口、最近列表、共享和文件关联；**演示者窗口**和**内容语言**设置仍然可用，但语言选择不会被记住。会话数据（解压后的演示文稿和 WebView2 配置）放在系统临时目录下的 `slidev-preview-*` 文件夹里，不写入用户配置目录。退出时在 Windows 允许的范围内删除，崩溃或 WebView2 遗留的部分由下一次便携启动清扫。关闭最后一个演示文稿窗口即退出进程。命令行传入另一个 `.slidevdeck` 时则以普通模式打开那一个。
 
 ## 工作原理
 
@@ -166,6 +174,16 @@ slidev-preview --share ./q4-review.slidevdeck [--port 8000] [--lang zh-CN]
 | `packager` | 产出工具及版本 |
 
 没有清单的普通 ZIP 也可以预览，入口按 `index.html` 处理。
+
+### 合并后的 `.exe`
+
+产物依次是预览器程序、演示文稿、32 字节的尾部记录，尾部为小端 `u64`：
+
+```text
+<slidev-preview.exe><deck.slidevdeck><magic "SLIDECK1"><version 1><viewer 长度><deck 长度>
+```
+
+预览器启动时读取自身文件尾部的记录；Windows 把文件当作普通 PE 映像加载，忽略追加的字节。这也意味着合并产物无法做 Authenticode 签名：签名覆盖整个文件。
 
 ## 本地化
 

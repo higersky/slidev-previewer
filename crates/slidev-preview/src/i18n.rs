@@ -143,4 +143,36 @@ mod tests {
     fn every_locale_covers_the_default() {
         CATALOGS.assert_parity();
     }
+
+    /// Tauri refuses every command the window's capability does not list, so
+    /// a handler missing from `permissions/library.toml` fails at runtime
+    /// with "acl not allowed" and nothing else. Keep the two lists identical.
+    #[test]
+    fn every_command_is_allowed_for_the_library() {
+        let source = include_str!("main.rs");
+        let start = source
+            .find("generate_handler![")
+            .expect("generate_handler! block");
+        let end = start + source[start..].find(']').expect("end of block");
+        let commands: std::collections::BTreeSet<&str> = source
+            [start + "generate_handler![".len()..end]
+            .split(',')
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .collect();
+
+        let toml = include_str!("../permissions/library.toml");
+        let list_start = toml.find("commands.allow = [").expect("allow list");
+        let list_end = list_start + toml[list_start..].find(']').expect("end of list");
+        let allowed: std::collections::BTreeSet<&str> = toml[list_start..list_end]
+            .lines()
+            .filter_map(|line| line.trim().strip_prefix('"'))
+            .filter_map(|rest| rest.split('"').next())
+            .collect();
+
+        assert_eq!(
+            commands, allowed,
+            "generate_handler! and permissions/library.toml differ"
+        );
+    }
 }

@@ -28,5 +28,15 @@
   "cli.info.packager": "打包器    {packager}",
   "cli.info.packed_at": "打包时间  {time}",
   "cli.info.title": "标题      {title}",
-  "cli.info.no_manifest": "清单      无（按普通 ZIP 处理，入口默认为 index.html）"
+  "cli.info.no_manifest": "清单      无（按普通 ZIP 处理，入口默认为 index.html）",
+  "cli.bundle.about": "把演示文稿和预览器合并成一个可直接携带的 .exe",
+  "cli.bundle.deck": "要嵌入的 .slidevdeck 文件",
+  "cli.bundle.output": "输出 .exe（默认为演示文稿旁的 <deck>.exe）",
+  "cli.bundle.viewer": "要嵌入的预览器程序（默认为 slidev-pack 所在目录的 slidev-preview[.exe]）",
+  "cli.bundle.force": "覆盖已存在的输出文件",
+  "cli.bundle.no_viewer": "在 {path} 找不到预览器程序；请先构建 slidev-preview，或用 --viewer 指定",
+  "cli.bundle.context_failed": "打包 {path} 失败",
+  "cli.bundle.done": "已生成 {path}",
+  "cli.bundle.title_line": "标题    {title}",
+  "cli.bundle.summary": "内容    预览器 {viewer} + 演示文稿 {deck}（共 {total}）"
 }

@@ -128,6 +128,19 @@ export async function openPresenter(path) {
   }
 }
 
+export async function bundleDeck(path) {
+  try {
+    const result = await invoke("bundle_deck_flow", { path });
+    if (!result) return;
+    toast(
+      t("ui.bundled", { path: result.output, size: formatBytes(result.bundle_bytes) }),
+      "ok",
+    );
+  } catch (error) {
+    toast(errorText(error), "error");
+  }
+}
+
 export async function removeRecent(path) {
   try {
     await invoke("remove_recent", { path });

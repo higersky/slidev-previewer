@@ -63,6 +63,16 @@ impl RecentStore {
             .collect()
     }
 
+    /// The stored path of every entry.
+    pub fn paths(&self) -> Vec<String> {
+        self.entries
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|entry| entry.path.clone())
+            .collect()
+    }
+
     /// All entries, most recent first, annotated with existence.
     pub fn views(&self) -> Vec<RecentView> {
         let entries = self.entries.lock().unwrap();

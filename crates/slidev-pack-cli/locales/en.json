@@ -28,5 +28,15 @@
   "cli.info.packager": "Packer    {packager}",
   "cli.info.packed_at": "Packed    {time}",
   "cli.info.title": "Title     {title}",
-  "cli.info.no_manifest": "Manifest  none (treated as a plain ZIP, entry defaults to index.html)"
+  "cli.info.no_manifest": "Manifest  none (treated as a plain ZIP, entry defaults to index.html)",
+  "cli.bundle.about": "Merge a deck and the previewer into a single portable .exe",
+  "cli.bundle.deck": ".slidevdeck file to embed",
+  "cli.bundle.output": "Output .exe (default: <deck>.exe next to the deck)",
+  "cli.bundle.viewer": "Previewer binary to embed (default: slidev-preview[.exe] next to this slidev-pack)",
+  "cli.bundle.force": "Overwrite an existing output file",
+  "cli.bundle.no_viewer": "Previewer binary not found at {path}; build slidev-preview or pass --viewer",
+  "cli.bundle.context_failed": "Failed to bundle {path}",
+  "cli.bundle.done": "Created {path}",
+  "cli.bundle.title_line": "Title    {title}",
+  "cli.bundle.summary": "Content  previewer {viewer} + deck {deck} ({total} total)"
 }

@@ -1,7 +1,12 @@
 // The row action menu and its keyboard / outside-click dismissal.
 import { t } from "./tauri.js";
 import { icon } from "./dom.js";
-import { openDeck, openPresenter, removeRecent } from "./recents.js";
+import {
+  bundleDeck,
+  openDeck,
+  openPresenter,
+  removeRecent,
+} from "./recents.js";
 import { shareDeck } from "./shares.js";
 
 const menuEl = document.getElementById("menu");
@@ -36,6 +41,10 @@ export function openMenu(trigger, item) {
     menuItem("share", t("ui.share"), !item.exists, () => {
       closeMenu({ restoreFocus: true });
       shareDeck(item.path);
+    }),
+    menuItem("bundle", t("ui.bundle"), !item.exists, () => {
+      closeMenu({ restoreFocus: true });
+      bundleDeck(item.path);
     }),
     menuItem("trash", t("ui.remove"), false, () => {
       closeMenu({ restoreFocus: true });

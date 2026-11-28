@@ -13,6 +13,7 @@ mod windows;
 use std::collections::BTreeMap;
 use std::collections::HashMap;
 use std::fs;
+use std::io::{self, Read, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -31,6 +32,11 @@ const PRESENTER_TITLE_TOKEN: &str = "__PRESENTER_TITLE__";
 
 struct AppState {
     cache_root: PathBuf,
+    /// The portable mode's temp directory. Holding it keeps it alive for
+    /// the life of the process. It is removed on `RunEvent::Exit` where
+    /// possible; what that cannot remove (see `sweep_stale_sessions`) is
+    /// reclaimed by the next portable launch.
+    _scratch: Option<Arc<tempfile::TempDir>>,
     /// Open deck windows and their mounted sites.
     windows: Arc<windows::Manager>,
     /// Recently opened decks.
@@ -40,9 +46,21 @@ struct AppState {
     settings: Arc<SettingsStore>,
     /// Whether the main window got a compositor backdrop (Windows 11 Mica).
     backdrop: bool,
+    session: Session,
+}
+
+/// How the process was started, which decides what happens around deck
+/// windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Session {
+    /// The library is the home screen.
+    Library,
     /// Launched with a deck path (file association/drag target); keep the
     /// library hidden until that deck window is closed.
-    launch_deck: bool,
+    Deck,
+    /// A bundled exe: no library, nothing persisted, cache in a temp dir.
+    /// The process ends with the last deck window.
+    Portable,
 }
 
 struct ShareSession {
@@ -65,6 +83,14 @@ struct PackResult {
     bytes: u64,
     archive_bytes: u64,
     title: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+struct BundleResult {
+    output: String,
+    title: Option<String>,
+    /// Size of the produced executable.
+    bundle_bytes: u64,
 }
 
 #[derive(Debug, Serialize)]
@@ -93,20 +119,22 @@ struct ShareView {
 impl AppState {
     fn new(
         cache_root: PathBuf,
+        scratch: Option<Arc<tempfile::TempDir>>,
         recents: recents::RecentStore,
         windows: Arc<windows::Manager>,
         settings: Arc<SettingsStore>,
         backdrop: bool,
-        launch_deck: bool,
+        session: Session,
     ) -> Self {
         Self {
             cache_root,
+            _scratch: scratch,
             windows,
             recents,
             shares: Mutex::new(HashMap::new()),
             settings,
             backdrop,
-            launch_deck,
+            session,
         }
     }
 }
@@ -119,7 +147,7 @@ fn app_info(state: State<'_, AppState>) -> AppInfo {
         cache_root: state.cache_root.display().to_string(),
         backdrop: state.backdrop,
         custom_chrome: cfg!(windows),
-        launch_deck: state.launch_deck,
+        launch_deck: state.session == Session::Deck,
         messages: i18n::ui_messages(),
     }
 }
@@ -378,10 +406,18 @@ async fn pack_dist_flow(app: AppHandle) -> Result<Option<PackResult>, String> {
     }
 
     let suggested = slidev_pack_core::suggest_output(&dist);
-    let Some(output) = pick_save_path(&app, &suggested).await else {
+    let Some(output) = pick_save_path(
+        &app,
+        t("preview.dialog.save_title"),
+        &suggested,
+        t("preview.dialog.filter"),
+        EXTENSION,
+    )
+    .await
+    else {
         return Ok(None);
     };
-    let output = ensure_extension(output);
+    let output = ensure_extension(output, EXTENSION);
 
     let summary = tauri::async_runtime::spawn_blocking(move || {
         slidev_pack_core::pack(&dist, &output, None, true)
@@ -397,6 +433,54 @@ async fn pack_dist_flow(app: AppHandle) -> Result<Option<PackResult>, String> {
         archive_bytes: summary.archive_bytes,
         title: summary.title,
     }))
+}
+
+/// Merge a deck into a copy of this executable: one `.exe` that opens the
+/// deck on a machine with no previewer installed.
+#[tauri::command]
+async fn bundle_deck_flow(app: AppHandle, path: String) -> Result<Option<BundleResult>, String> {
+    let canonical = canonical_deck(&PathBuf::from(path), "preview.error.open")?;
+    let Some(viewer) = std::env::current_exe().ok() else {
+        return Err(t("preview.error.bundle_viewer").to_string());
+    };
+    let suggested = bundle_output(&canonical);
+    let Some(output) = pick_save_path(
+        &app,
+        t("preview.dialog.save_bundle_title"),
+        &suggested,
+        t("preview.dialog.exe_filter"),
+        "exe",
+    )
+    .await
+    else {
+        return Ok(None);
+    };
+    let output = ensure_extension(output, "exe");
+
+    let summary = tauri::async_runtime::spawn_blocking(move || {
+        slidev_pack_core::bundle(&viewer, &canonical, &output, true)
+    })
+    .await
+    .map_err(|error| {
+        f(
+            "preview.error.bundle_task",
+            &[("error", &error.to_string())],
+        )
+    })?
+    .map_err(|error| f("preview.error.bundle", &[("error", &error.to_string())]))?;
+
+    Ok(Some(BundleResult {
+        output: display_path(&summary.output),
+        title: summary.title,
+        bundle_bytes: summary.bundle_bytes,
+    }))
+}
+
+/// `<deck>.exe` next to the deck.
+fn bundle_output(deck: &Path) -> PathBuf {
+    let mut output = deck.to_path_buf();
+    output.set_extension("exe");
+    output
 }
 
 fn canonical_deck(path: &Path, open_error_key: &'static str) -> Result<PathBuf, String> {
@@ -512,7 +596,9 @@ fn watch_window(app: AppHandle, label: String) {
         if app.get_webview_window(&label).is_none() {
             if let Some(state) = app.try_state::<AppState>() {
                 state.windows.detach(&label);
-                if state.launch_deck && state.windows.is_idle() {
+                if matches!(state.session, Session::Deck | Session::Portable)
+                    && state.windows.is_idle()
+                {
                     reveal_library(&app);
                 }
             }
@@ -538,6 +624,17 @@ fn create_deck_window(
                 .title(&title)
                 .inner_size(1280.0, 800.0)
                 .min_inner_size(640.0, 480.0);
+        // A portable exe keeps its WebView2 profile (tens of MB, otherwise
+        // under %LOCALAPPDATA%) in the session's temp directory too.
+        let builder = match app_for_main.try_state::<AppState>().and_then(|state| {
+            state
+                ._scratch
+                .as_ref()
+                .map(|scratch| scratch.path().join("webview"))
+        }) {
+            Some(directory) => builder.data_directory(directory),
+            None => builder,
+        };
         let builder = if inject_presenter_button {
             let script = DECK_SCRIPT.replace(
                 PRESENTER_TITLE_TOKEN,
@@ -599,8 +696,8 @@ fn deck_url(base: &str) -> Result<tauri::Url, String> {
 fn spawn_open(app: AppHandle, path: PathBuf) {
     tauri::async_runtime::spawn(async move {
         if let Err(error) = open_deck_window(app.clone(), path, windows::Mode::Deck).await {
-            reveal_library(&app);
             report(&app, error);
+            reveal_library(&app);
         }
     });
 }
@@ -643,6 +740,15 @@ fn deck_argument(argv: &[String], cwd: &str) -> Option<PathBuf> {
 }
 
 fn reveal_library(app: &AppHandle) {
+    // A portable exe has no library: when its last deck window is gone,
+    // or its deck could not be opened at all, the process ends with it.
+    let state = app.state::<AppState>();
+    if state.session == Session::Portable {
+        // The directory is removed on `RunEvent::Exit`, after the webviews
+        // that hold files in it are gone.
+        app.exit(0);
+        return;
+    }
     if let Some(window) = app.get_webview_window("main") {
         if !window.is_visible().unwrap_or(true) {
             let _ = window.show();
@@ -690,13 +796,13 @@ fn is_deck_file(path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case(EXTENSION))
 }
 
-fn ensure_extension(mut path: PathBuf) -> PathBuf {
+fn ensure_extension(mut path: PathBuf, extension: &str) -> PathBuf {
     if path
         .extension()
         .and_then(|extension| extension.to_str())
-        .is_none_or(|extension| !extension.eq_ignore_ascii_case(EXTENSION))
+        .is_none_or(|value| !value.eq_ignore_ascii_case(extension))
     {
-        path.set_extension(EXTENSION);
+        path.set_extension(extension);
     }
     path
 }
@@ -730,13 +836,19 @@ async fn pick_folder(app: &AppHandle, title: &str) -> Option<PathBuf> {
         .and_then(|path| path.into_path().ok())
 }
 
-async fn pick_save_path(app: &AppHandle, suggested: &Path) -> Option<PathBuf> {
+async fn pick_save_path(
+    app: &AppHandle,
+    title: &str,
+    suggested: &Path,
+    filter: &str,
+    extension: &str,
+) -> Option<PathBuf> {
     let (tx, rx) = tokio::sync::oneshot::channel();
     let mut dialog = app
         .dialog()
         .file()
-        .set_title(t("preview.dialog.save_title"))
-        .add_filter(t("preview.dialog.filter"), &[EXTENSION]);
+        .set_title(title)
+        .add_filter(filter, &[extension]);
     if let Some(parent) = suggested.parent() {
         dialog = dialog.set_directory(parent);
     }
@@ -929,6 +1041,14 @@ fn main() {
         }
         Launch::Gui { deck } => deck,
     };
+    // A bundled exe carries its deck after its own image. A deck named on
+    // the command line wins over it, as in any other launch; the bundle is
+    // then ignored and this is an ordinary launch.
+    let portable = deck.is_none()
+        && std::env::current_exe()
+            .ok()
+            .and_then(|exe| slidev_pack_core::embedded_deck(&exe).ok().flatten())
+            .is_some();
 
     let manager = Arc::new(windows::Manager::new(Arc::new(
         protocol::Registry::default(),
@@ -939,12 +1059,19 @@ fn main() {
     let protocol_settings = settings.clone();
     let setup_settings = settings.clone();
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(
+    let builder = tauri::Builder::default();
+    // A portable exe owns its own process: two different bundles must not
+    // hand their deck to each other, and there is no library to fall back to.
+    let builder = if portable {
+        builder
+    } else {
+        builder.plugin(tauri_plugin_single_instance::init(
             |app: &AppHandle, argv: Vec<String>, cwd: String| {
                 handle_second_instance(app, argv, cwd);
             },
         ))
+    };
+    builder
         .register_uri_scheme_protocol("slidev", move |context, request| {
             protocol::handle(
                 &protocol_registry,
@@ -955,53 +1082,11 @@ fn main() {
         })
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
-            let cache_root = app.path().app_cache_dir()?.join("decks");
-            let recents_path = app.path().app_config_dir()?.join("recents.json");
-            let settings_path = app.path().app_config_dir()?.join("settings.json");
-            let _ = fs::create_dir_all(&cache_root);
-            let recents = recents::RecentStore::load(recents_path);
-            // Decks no longer in the recents list are re-extracted on demand,
-            // so their cache goes; a deck opened from the command line is
-            // recorded first and survives the next start.
-            slidev_pack_core::prune(
-                &cache_root,
-                std::time::SystemTime::now(),
-                Some(&recents.hashes()),
-            );
-            setup_settings.load_from(settings_path);
-            let launch_deck = deck.as_ref().is_some_and(|path| is_deck_file(path));
-            let backdrop = app
-                .get_webview_window("main")
-                .is_some_and(|window| apply_backdrop(&window));
-            app.manage(AppState::new(
-                cache_root,
-                recents,
-                setup_manager,
-                setup_settings,
-                backdrop,
-                launch_deck,
-            ));
-
-            // The window starts hidden so its first painted frame is the real
-            // UI. Show it anyway if the page never reports ready.
-            if !launch_deck {
-                let fallback = app.handle().clone();
-                std::thread::spawn(move || {
-                    std::thread::sleep(std::time::Duration::from_secs(5));
-                    if let Some(window) = fallback.get_webview_window("main") {
-                        if !window.is_visible().unwrap_or(true) {
-                            let _ = window.show();
-                        }
-                    }
-                });
+            if portable {
+                setup_portable(app, setup_manager, setup_settings)
+            } else {
+                setup_installed(app, setup_manager, setup_settings, deck)
             }
-
-            if let Some(path) = deck {
-                if is_deck_file(&path) {
-                    spawn_open(app.handle().clone(), path);
-                }
-            }
-            Ok(())
         })
         .invoke_handler(tauri::generate_handler![
             app_info,
@@ -1022,7 +1107,8 @@ fn main() {
             open_presenter,
             open_presenter_for_window,
             open_deck_dialog,
-            pack_dist_flow
+            pack_dist_flow,
+            bundle_deck_flow
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { .. } => {
@@ -1034,7 +1120,14 @@ fn main() {
                 let app = window.app_handle();
                 if let Some(state) = app.try_state::<AppState>() {
                     state.windows.detach(window.label());
-                    if window.label() != "main" && state.launch_deck && state.windows.is_idle() {
+                    if window.label() == "main" || !state.windows.is_idle() {
+                        // Nothing to decide: the library's own close, or a
+                        // deck closed while others remain.
+                    } else if state.session == Session::Portable {
+                        // Synchronous: Tauri exits as soon as the last window
+                        // is gone, so a deferred task would never run.
+                        reveal_library(app);
+                    } else if state.session == Session::Deck {
                         reveal_library_after_close(app);
                     }
                 }
@@ -1050,6 +1143,230 @@ fn main() {
             }
             _ => {}
         })
-        .run(tauri::generate_context!())
-        .unwrap_or_else(|error| panic!("{}: {error}", t("preview.error.startup")));
+        .build(tauri::generate_context!())
+        .unwrap_or_else(|error| panic!("{}: {error}", t("preview.error.startup")))
+        .run(|app, event| {
+            // Tauri's exit path does not drop managed state, and the
+            // webviews that keep files open in the portable session
+            // directory outlive `WindowEvent::Destroyed`; this is the
+            // first point at which the directory can actually go.
+            if let tauri::RunEvent::Exit = event {
+                if let Some(state) = app.try_state::<AppState>() {
+                    if let Some(scratch) = &state._scratch {
+                        let _ = fs::remove_dir_all(scratch.path());
+                    }
+                }
+            }
+        });
+}
+
+/// The installed app: library window, recents and settings on disk, cache
+/// pruned against the recents list.
+fn setup_installed(
+    app: &tauri::App,
+    manager: Arc<windows::Manager>,
+    settings: Arc<SettingsStore>,
+    deck: Option<PathBuf>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let cache_root = app.path().app_cache_dir()?.join("decks");
+    let recents_path = app.path().app_config_dir()?.join("recents.json");
+    let settings_path = app.path().app_config_dir()?.join("settings.json");
+    let _ = fs::create_dir_all(&cache_root);
+    let recents = recents::RecentStore::load(recents_path);
+    // Copies of embedded decks outlive their bundle only while a recents
+    // entry still points at them.
+    prune_embedded(&cache_root, &recents.paths());
+    // Decks no longer in the recents list are re-extracted on demand, so
+    // their cache goes; a deck opened from the command line is recorded
+    // first and survives the next start.
+    slidev_pack_core::prune(
+        &cache_root,
+        std::time::SystemTime::now(),
+        Some(&recents.hashes()),
+    );
+    settings.load_from(settings_path);
+    let launch_deck = deck.as_ref().is_some_and(|path| is_deck_file(path));
+    // Created here rather than declared in tauri.conf.json so that a
+    // portable exe never instantiates it: a declared window exists before
+    // `setup` runs, and destroying it there still flashes it and creates
+    // a WebView2 profile in the user's directory.
+    create_library_window(app)?;
+    let backdrop = app
+        .get_webview_window("main")
+        .is_some_and(|window| apply_backdrop(&window));
+    app.manage(AppState::new(
+        cache_root,
+        None,
+        recents,
+        manager,
+        settings,
+        backdrop,
+        if launch_deck {
+            Session::Deck
+        } else {
+            Session::Library
+        },
+    ));
+
+    // The window starts hidden so its first painted frame is the real
+    // UI. Show it anyway if the page never reports ready.
+    if !launch_deck {
+        let fallback = app.handle().clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+            if let Some(window) = fallback.get_webview_window("main") {
+                if !window.is_visible().unwrap_or(true) {
+                    let _ = window.show();
+                }
+            }
+        });
+    }
+
+    if let Some(path) = deck {
+        if is_deck_file(&path) {
+            spawn_open(app.handle().clone(), path);
+        }
+    }
+    Ok(())
+}
+
+/// The library window, hidden until its page has painted.
+fn create_library_window(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+        .title(t("preview.app_name"))
+        .inner_size(980.0, 700.0)
+        .min_inner_size(720.0, 520.0)
+        .center()
+        .visible(false);
+    // Windows: custom title bar over a transparent window, so the page can
+    // draw its own chrome and show the compositor backdrop underneath.
+    #[cfg(windows)]
+    let builder = builder
+        .decorations(false)
+        .transparent(true)
+        .shadow(true)
+        .no_redirection_bitmap(true);
+    builder.build()?;
+    Ok(())
+}
+
+/// Prefix of the portable session directory under the system temp dir.
+const SESSION_PREFIX: &str = "slidev-preview-";
+
+/// A bundled exe: only the embedded deck, in a temp directory under the
+/// system temp dir. Nothing is written to the user's profile.
+fn setup_portable(
+    app: &tauri::App,
+    manager: Arc<windows::Manager>,
+    settings: Arc<SettingsStore>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    sweep_stale_sessions(std::env::temp_dir().as_path());
+    let session = tempfile::Builder::new().prefix(SESSION_PREFIX).tempdir()?;
+    let cache_root = session.path().join("decks");
+    let exe = std::env::current_exe()?;
+    let deck = embedded_deck(&exe, &cache_root)
+        .ok_or_else(|| io::Error::other("cannot materialize the embedded deck"))?;
+    app.manage(AppState::new(
+        cache_root,
+        Some(Arc::new(session)),
+        // No path: recents stay in memory and are never written.
+        recents::RecentStore::load(PathBuf::new()),
+        manager,
+        settings,
+        false,
+        Session::Portable,
+    ));
+    spawn_open(app.handle().clone(), deck);
+    Ok(())
+}
+
+/// Delete portable session directories left behind by earlier runs.
+///
+/// The exit path cannot remove its own directory: WebView2's browser
+/// process outlives the app and keeps files open in it, and a crash skips
+/// cleanup altogether. By the next portable launch those processes are
+/// gone, so their directories go here. A directory modified within the
+/// last minute is left alone: another bundle may be running beside this
+/// one, since portable exes do not coordinate through a single instance.
+fn sweep_stale_sessions(temp: &Path) {
+    let minute = std::time::Duration::from_secs(60);
+    let now = std::time::SystemTime::now();
+    let Ok(entries) = fs::read_dir(temp) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let is_session = entry
+            .file_name()
+            .to_str()
+            .is_some_and(|name| name.starts_with(SESSION_PREFIX));
+        let idle = entry
+            .metadata()
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|modified| now.duration_since(modified).ok())
+            .is_some_and(|age| age > minute);
+        if is_session && idle {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+}
+
+/// The deck appended to this executable by `slidev-pack bundle`, copied
+/// into `<cache_root>/embedded/<exe name>.slidevdeck` so the rest of the
+/// app treats it like any other deck file.
+///
+/// The copy is written under a per-process temporary name and renamed into
+/// place: a second launch of the same bundle never reads a half-written
+/// archive, and an existing complete copy is reused as-is.
+fn embedded_deck(exe: &Path, cache_root: &Path) -> Option<PathBuf> {
+    let deck = slidev_pack_core::embedded_deck(exe).ok()??;
+    let stem = exe
+        .file_stem()
+        .and_then(|stem| stem.to_str())
+        .unwrap_or("deck");
+    let dir = cache_root.join("embedded");
+    let target = dir.join(format!("{stem}.{EXTENSION}"));
+    if target.is_file() && fs::metadata(&target).is_ok_and(|meta| meta.len() == deck.len) {
+        return Some(target);
+    }
+
+    fs::create_dir_all(&dir).ok()?;
+    let tmp = dir.join(format!(".{stem}.tmp-{}", std::process::id()));
+    let copied = (|| -> std::io::Result<()> {
+        let mut source = fs::File::open(exe)?;
+        source.seek(std::io::SeekFrom::Start(deck.offset))?;
+        let mut source = source.take(deck.len);
+        let mut output = fs::File::create(&tmp)?;
+        let written = io::copy(&mut source, &mut output)?;
+        output.sync_all()?;
+        if written != deck.len {
+            return Err(std::io::Error::other("embedded deck is truncated"));
+        }
+        // Windows does not replace a file under an open rename, so drop the
+        // handle first.
+        drop(output);
+        fs::rename(&tmp, &target)
+    })();
+    if let Err(error) = copied {
+        let _ = fs::remove_file(&tmp);
+        eprintln!("slidev-preview: {error}");
+        return None;
+    }
+    Some(target)
+}
+
+/// Delete embedded-deck copies under `cache_root/embedded/` that no recent
+/// entry refers to any more. Read errors are ignored: a leftover copy costs
+/// disk space, nothing else.
+fn prune_embedded(cache_root: &Path, keep: &[String]) {
+    let dir = cache_root.join("embedded");
+    let Ok(entries) = fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = display_path(&entry.path());
+        if !keep.contains(&path) {
+            let _ = fs::remove_file(entry.path());
+        }
+    }
 }

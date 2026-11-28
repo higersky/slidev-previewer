@@ -22,4 +22,5 @@ commands.allow = [
   "open_presenter_for_window",
   "open_deck_dialog",
   "pack_dist_flow",
+  "bundle_deck_flow",
 ]

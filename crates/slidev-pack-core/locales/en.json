@@ -25,5 +25,7 @@
   "core.format_too_new": "Archive format version {version} is newer than the supported version {supported}; upgrade the previewer",
   "core.invalid_entry": "Illegal entry path: \"{entry}\"",
   "core.file_missing": "File does not exist: {path}",
-  "core.untitled": "Slidev deck"
+  "core.untitled": "Slidev deck",
+  "core.viewer_missing": "Previewer binary not found: {path}",
+  "core.bundle_output_conflict": "The output file cannot be the previewer binary or the deck being bundled"
 }

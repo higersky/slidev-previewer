@@ -25,5 +25,7 @@
   "core.format_too_new": "包格式版本 {version} 高于当前支持的版本 {supported}，请升级预览器",
   "core.invalid_entry": "非法入口路径: \"{entry}\"",
   "core.file_missing": "文件不存在: {path}",
-  "core.untitled": "Slidev 演示文稿"
+  "core.untitled": "Slidev 演示文稿",
+  "core.viewer_missing": "找不到预览器程序: {path}",
+  "core.bundle_output_conflict": "输出文件不能是预览器程序或待打包的演示文稿本身"
 }

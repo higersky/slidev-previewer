@@ -6,6 +6,12 @@ use anyhow::{Context, Result};
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use i18n::{f, t};
 
+/// File name of the previewer binary as built by the workspace.
+#[cfg(windows)]
+const VIEWER_NAME: &str = "slidev-preview.exe";
+#[cfg(not(windows))]
+const VIEWER_NAME: &str = "slidev-preview";
+
 #[derive(Debug, Parser)]
 #[command(name = "slidev-pack", version)]
 struct Cli {
@@ -36,6 +42,17 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    Bundle {
+        deck: PathBuf,
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+        /// Previewer binary to embed; defaults to `slidev-preview` next to
+        /// this `slidev-pack`.
+        #[arg(long)]
+        viewer: Option<PathBuf>,
+        #[arg(long)]
+        force: bool,
+    },
 }
 
 fn command() -> clap::Command {
@@ -59,6 +76,13 @@ fn command() -> clap::Command {
                 .mut_arg("archive", |arg| arg.help(t("cli.info.archive")))
                 .mut_arg("json", |arg| arg.help(t("cli.info.json")))
         })
+        .mut_subcommand("bundle", |sub| {
+            sub.about(t("cli.bundle.about"))
+                .mut_arg("deck", |arg| arg.help(t("cli.bundle.deck")))
+                .mut_arg("output", |arg| arg.help(t("cli.bundle.output")))
+                .mut_arg("viewer", |arg| arg.help(t("cli.bundle.viewer")))
+                .mut_arg("force", |arg| arg.help(t("cli.bundle.force")))
+        })
 }
 
 fn main() -> Result<()> {
@@ -77,6 +101,12 @@ fn main() -> Result<()> {
             force,
         } => unpack(archive, output, force),
         Command::Info { archive, json } => info(archive, json),
+        Command::Bundle {
+            deck,
+            output,
+            viewer,
+            force,
+        } => bundle(deck, output, viewer, force),
     }
 }
 
@@ -189,6 +219,72 @@ fn info(archive: PathBuf, json: bool) -> Result<()> {
         None => println!("{}", t("cli.info.no_manifest")),
     }
     Ok(())
+}
+
+/// Merge a deck and the previewer binary into one portable executable.
+fn bundle(
+    deck: PathBuf,
+    output: Option<PathBuf>,
+    viewer: Option<PathBuf>,
+    force: bool,
+) -> Result<()> {
+    let viewer = match viewer {
+        Some(viewer) => viewer,
+        None => match viewer_beside_self() {
+            Some(viewer) => viewer,
+            None => {
+                eprintln!(
+                    "{}",
+                    f(
+                        "cli.bundle.no_viewer",
+                        &[("path", &default_viewer_path().display().to_string())],
+                    )
+                );
+                std::process::exit(2);
+            }
+        },
+    };
+    let output = output.unwrap_or_else(|| {
+        let mut path = deck.clone();
+        path.set_extension("exe");
+        path
+    });
+    let summary = slidev_pack_core::bundle(&viewer, &deck, &output, force).with_context(|| {
+        f(
+            "cli.bundle.context_failed",
+            &[("path", &deck.display().to_string())],
+        )
+    })?;
+
+    let path = summary.output.display().to_string();
+    println!("{}", f("cli.bundle.done", &[("path", &path)]));
+    if let Some(title) = &summary.title {
+        println!("{}", f("cli.bundle.title_line", &[("title", title)]));
+    }
+    let viewer = human_bytes(summary.viewer_bytes);
+    let deck = human_bytes(summary.deck_bytes);
+    let total = human_bytes(summary.bundle_bytes);
+    println!(
+        "{}",
+        f(
+            "cli.bundle.summary",
+            &[("viewer", &viewer), ("deck", &deck), ("total", &total),],
+        )
+    );
+    Ok(())
+}
+
+/// Where `slidev-preview` is expected: next to this `slidev-pack`.
+fn default_viewer_path() -> PathBuf {
+    let mut path = std::env::current_exe().unwrap_or_else(|_| PathBuf::from("slidev-pack"));
+    path.set_file_name(VIEWER_NAME);
+    path
+}
+
+/// The previewer binary next to this executable, if it is there.
+fn viewer_beside_self() -> Option<PathBuf> {
+    let path = default_viewer_path();
+    path.is_file().then_some(path)
 }
 
 fn default_unpack_dir(archive: &Path) -> PathBuf {

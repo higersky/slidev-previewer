@@ -4,6 +4,7 @@
 //! Slidev `dist` directory plus a `slidev-pack.json` manifest at the archive root.
 
 mod archive;
+mod bundle;
 mod cache;
 mod error;
 mod html;
@@ -11,6 +12,7 @@ pub mod i18n;
 mod manifest;
 
 pub use archive::{inspect, pack, suggest_output, unpack, InspectInfo, PackSummary, UnpackSummary};
+pub use bundle::{bundle, embedded_deck, BundleSummary, EmbeddedDeck};
 pub use cache::{extract_cached, prune, CachedDeck};
 pub use error::{Error, Result};
 pub use html::{detect_base, detect_title};
@@ -18,6 +20,9 @@ pub use manifest::Manifest;
 
 /// Archive file extension (without the leading dot).
 pub const EXTENSION: &str = "slidevdeck";
+
+/// Size in bytes of the trailer appended after the embedded deck.
+pub const BUNDLE_TRAILER_SIZE: u64 = 32;
 
 /// Manifest file name at the archive root.
 pub const MANIFEST_NAME: &str = "slidev-pack.json";

@@ -66,9 +66,15 @@ slidev-pack info q4-review.slidevdeck --json
 
 # Extract (defaults to a directory next to the archive)
 slidev-pack unpack q4-review.slidevdeck -o ./out
+
+# Merge a deck and the previewer into one portable .exe
+slidev-pack bundle q4-review.slidevdeck            # -> q4-review.exe
+slidev-pack bundle q4-review.slidevdeck -o "Q4 Review.exe" --viewer path/to/slidev-preview.exe
 ```
 
 `pack` requires an `index.html` in the source directory and refuses to write the archive into that same directory. `unpack` refuses a non-empty destination unless `--force` is given.
+
+`bundle` copies `slidev-preview[.exe]` from next to `slidev-pack` (or `--viewer`) and appends the deck and a 32-byte trailer. The result is a normal executable: double-clicking it opens the deck with the previewer, no installation needed. It needs the WebView2 Runtime on the target machine (built into Windows 11). The output defaults to `<deck>.exe` next to the deck; `--force` overwrites an existing file.
 
 ## Desktop app
 
@@ -90,6 +96,8 @@ The app is single-instance: launching it again (for example by double-clicking a
 When a deck is opened through a file association or from the command line, only the deck window is shown and the library stays hidden until the last deck window is closed.
 
 On Windows the main window has a custom title bar. On Windows 11 it uses the Mica material; on Windows 10 it falls back to an opaque background. macOS and Linux keep the native title bar.
+
+A bundled `.exe` (see [`slidev-pack bundle`](#cli)) runs in portable mode: it opens its embedded deck and nothing else. There is no library, recents, sharing or file association; the deck's **presenter window** and the **content language** setting still work, but the language choice is not remembered. The session (extracted deck and WebView2 profile) lives in a `slidev-preview-*` directory under the system temp folder, not in the user's profile. It is removed on exit where Windows allows it, and whatever a crash or WebView2 leaves behind is swept by the next portable launch. Closing the last deck window ends the process. Passing another `.slidevdeck` on the command line starts a normal launch with that deck instead.
 
 ## How it works
 
@@ -166,6 +174,16 @@ A `.slidevdeck` file is a ZIP archive that can be opened with any unzip tool. Th
 | `packager` | Producing tool and version |
 
 A plain ZIP without a manifest can be previewed as well; its entry is treated as `index.html`.
+
+### Bundled `.exe`
+
+A bundle is the previewer binary followed by the deck and a 32-byte trailer, all little-endian `u64`:
+
+```text
+<slidev-preview.exe><deck.slidevdeck><magic "SLIDECK1"><version 1><viewer length><deck length>
+```
+
+The previewer reads its own trailer at startup; Windows loads the file as an ordinary PE image and ignores the appended bytes. This also means bundles cannot be Authenticode-signed: a signature covers the whole file.
 
 ## Localization
 

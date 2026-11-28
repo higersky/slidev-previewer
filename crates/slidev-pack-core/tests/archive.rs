@@ -1,10 +1,11 @@
 use std::fs;
-use std::io::Write;
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 
 use slidev_pack_core::i18n::{format, t};
 use slidev_pack_core::{
-    extract_cached, inspect, pack, prune, suggest_output, unpack, EXTENSION, FORMAT_VERSION,
+    bundle, embedded_deck, extract_cached, inspect, pack, prune, suggest_output, unpack,
+    EmbeddedDeck, BUNDLE_TRAILER_SIZE, EXTENSION, FORMAT_VERSION,
 };
 
 fn crc32(data: &[u8]) -> u32 {
@@ -281,4 +282,102 @@ fn prune_tolerates_a_missing_cache() {
 #[test]
 fn output_extension_is_stable() {
     assert_eq!(EXTENSION, "slidevdeck");
+}
+
+#[test]
+fn bundle_appends_deck_after_viewer() {
+    let temp = tempfile::tempdir().unwrap();
+    let dist = temp.path().join("dist");
+    write_deck(&dist);
+    let deck = temp.path().join("deck.slidevdeck");
+    pack(&dist, &deck, None, false).unwrap();
+    let viewer = temp.path().join("slidev-preview.exe");
+    const VIEWER: &[u8] = b"MZ\x00fake viewer image\x00\x00\x00\x00";
+    let viewer_len = VIEWER.len() as u64;
+    fs::write(&viewer, VIEWER).unwrap();
+
+    let output = temp.path().join("out/talk.exe");
+    let summary = bundle(&viewer, &deck, &output, false).unwrap();
+
+    assert_eq!(summary.viewer_bytes, viewer_len);
+    assert_eq!(summary.deck_bytes, fs::metadata(&deck).unwrap().len());
+    assert_eq!(summary.title.as_deref(), Some("测试演示 & 更多"));
+    let bundled = fs::read(&output).unwrap();
+    assert_eq!(
+        bundled.len() as u64,
+        viewer_len + summary.deck_bytes + BUNDLE_TRAILER_SIZE
+    );
+    // Byte-for-byte the viewer, then the deck, then the trailer.
+    assert_eq!(&bundled[..viewer_len as usize], VIEWER);
+    assert_eq!(
+        &bundled[viewer_len as usize..(viewer_len + summary.deck_bytes) as usize],
+        &fs::read(&deck).unwrap()
+    );
+    assert_eq!(
+        embedded_deck(&output).unwrap(),
+        Some(EmbeddedDeck {
+            offset: viewer_len,
+            len: summary.deck_bytes,
+        })
+    );
+    // The deck inside the bundle is still a valid deck.
+    let mut sliced = Vec::new();
+    let mut file = fs::File::open(&output).unwrap();
+    file.seek(SeekFrom::Start(viewer_len)).unwrap();
+    file.take(summary.deck_bytes)
+        .read_to_end(&mut sliced)
+        .unwrap();
+    let sliced_path = temp.path().join("sliced.slidevdeck");
+    fs::write(&sliced_path, &sliced).unwrap();
+    let dest = temp.path().join("unpacked");
+    assert_eq!(unpack(&sliced_path, &dest, false).unwrap().files, 3);
+}
+
+#[test]
+fn bundle_refuses_to_overwrite_inputs() {
+    let temp = tempfile::tempdir().unwrap();
+    let dist = temp.path().join("dist");
+    write_deck(&dist);
+    let deck = temp.path().join("deck.slidevdeck");
+    pack(&dist, &deck, None, false).unwrap();
+    let viewer = temp.path().join("slidev-preview.exe");
+    fs::write(&viewer, b"MZ viewer").unwrap();
+
+    let error = bundle(&viewer, &deck, &deck, true).unwrap_err();
+    assert_eq!(error.to_string(), t("core.bundle_output_conflict"));
+    let error = bundle(&viewer, &deck, &viewer, true).unwrap_err();
+    assert_eq!(error.to_string(), t("core.bundle_output_conflict"));
+    // The inputs are untouched.
+    assert_eq!(fs::read(&viewer).unwrap(), b"MZ viewer");
+    assert_eq!(
+        fs::read(&deck).unwrap().len() as u64,
+        fs::metadata(&deck).unwrap().len()
+    );
+}
+
+#[test]
+fn bundle_refuses_an_invalid_deck() {
+    let temp = tempfile::tempdir().unwrap();
+    let viewer = temp.path().join("slidev-preview.exe");
+    fs::write(&viewer, b"MZ viewer").unwrap();
+    let deck = temp.path().join("deck.slidevdeck");
+    fs::write(&deck, b"not a zip").unwrap();
+    let output = temp.path().join("out.exe");
+
+    assert!(bundle(&viewer, &deck, &output, false).is_err());
+    assert!(!output.exists(), "no bundle may be left behind");
+}
+
+#[test]
+fn embedded_deck_ignores_plain_and_truncated_files() {
+    let temp = tempfile::tempdir().unwrap();
+    // A plain executable: nothing appended.
+    let plain = temp.path().join("slidev-preview.exe");
+    fs::write(&plain, b"MZ plain viewer").unwrap();
+    assert_eq!(embedded_deck(&plain).unwrap(), None);
+    // Shorter than the trailer.
+    let tiny = temp.path().join("tiny.exe");
+    fs::write(&tiny, b"MZ").unwrap();
+    assert_eq!(embedded_deck(&tiny).unwrap(), None);
+    assert!(embedded_deck(&temp.path().join("missing.exe")).is_err());
 }

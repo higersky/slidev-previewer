@@ -350,6 +350,7 @@ mod tests {
     fn source_keys_are_localized() {
         let sources = [
             include_str!("archive.rs"),
+            include_str!("bundle.rs"),
             include_str!("cache.rs"),
             include_str!("error.rs"),
             include_str!("manifest.rs"),

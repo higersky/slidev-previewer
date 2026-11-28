@@ -18,3 +18,12 @@ readme = "README.md"
 anyhow = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+[profile.release]
+# Size over speed: the binaries are I/O bound (zip, serving files), and
+# `slidev-pack bundle` embeds the whole previewer into every deck exe.
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
