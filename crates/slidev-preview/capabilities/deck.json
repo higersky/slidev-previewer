@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "deck",
+  "description": "Deck windows load untrusted deck content: only the presenter button's command.",
+  "windows": ["deck-*"],
+  "permissions": ["deck"]
+}

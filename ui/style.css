@@ -230,9 +230,9 @@ html[data-chrome="custom"] .titlebar {
   padding: 24px 28px 22px;
   display: flex;
   flex-direction: column;
-  /* Fill the viewport exactly: children share the available height instead
-     of growing the page. The recents panel shrinks first (flex-shrink with
-     min-height floors below); below its floor the page itself scrolls. */
+  /* Fill the viewport exactly: the footer sits at the bottom and the page
+     never grows. Panels shrink as the window gets shorter and their lists
+     scroll inside; anything past the window's minimum size is clipped. */
   height: calc(100vh - var(--titlebar-height));
   min-height: 0;
   box-sizing: border-box;
@@ -434,11 +434,17 @@ main {
 }
 
 #recents-panel {
-  /* Fill the space below the hero; the list or the empty state take it. */
+  /* With rows the panel is only as tall as its content (capped below so
+     long lists still scroll inside); the empty state keeps filling the
+     space so it stays centred. */
   flex: 1;
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+
+#recents-panel:has(.recents-item) {
+  flex: 0 1 auto;
 }
 
 #shares-panel {
@@ -468,32 +474,34 @@ main {
   gap: 6px;
 }
 
-.overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  /* The frost lives on the page content itself (see the .modal-open rule):
-     backdrop-filter renders inconsistently in this WebView, so the overlay
-     only dims slightly and catches clicks. */
+/* Native modal: the browser supplies the top layer, focus trap and the
+   inert background. The backdrop stays clear because the frost is painted
+   on the page content itself (see below). :where() keeps specificity at
+   zero so .dialog's border and padding win; this only clears the UA
+   defaults on the element itself. */
+:where(dialog.dialog) {
+  border: none;
+  padding: 0;
+  color: var(--text);
+}
+
+dialog.dialog::backdrop {
   background: transparent;
-  z-index: 40;
 }
 
 /* Blurring the page content is the guaranteed frosted-glass path: a plain
    filter on the content always renders, unlike a backdrop-filter sampling
    what is behind the overlay. */
-body.modal-open .shell,
-body.modal-open .titlebar {
+body:has(dialog.dialog:modal) .shell,
+body:has(dialog.dialog:modal) .titlebar {
   /* Gentle desaturation settles the accent color blobs into the frosted
    * plate; heavy saturation would instead make them glow. */
   filter: blur(14px) saturate(0.7);
-  pointer-events: none;
 }
 
 .dialog {
   width: min(420px, calc(100vw - 48px));
+  margin: auto;
   /* Opaque even under Mica: a modal must not let the dark scrim show
      through; the Mica surface tint is for in-page panels only. */
   background: #ffffff;
@@ -538,6 +546,17 @@ body.modal-open .titlebar {
   background: #ffffff;
   border: 1px solid #8b919a;
   border-radius: 6px;
+}
+
+.dialog input[type="text"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .dialog input[type="text"]:focus-visible {
+    outline-color: Highlight;
+  }
 }
 
 @media (prefers-color-scheme: dark) {
@@ -622,9 +641,10 @@ h2 {
 
 .recents {
   flex: 1;
-  /* Three rows is the smallest still-usable list; below that the page
-     gives up on its no-scroll guarantee and lets the panel overflow. */
-  min-height: 120px;
+  /* Exactly as tall as its rows until the panel hits the viewport cap,
+     then scroll inside. */
+  min-height: 0;
+  max-height: min(60vh, 480px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -837,6 +857,7 @@ h2 {
   background: var(--surface-hover);
   border: 1px solid var(--border);
   border-radius: 9px;
+  position: relative;
 }
 
 .share-url {
@@ -853,6 +874,32 @@ h2 {
 .share-link .icon-button {
   width: 28px;
   height: 28px;
+}
+
+/* Inline feedback doubles as the live region: shown with opacity so the
+   status text stays in the accessibility tree. */
+.copy-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--text);
+  /* --bg is transparent under Mica; --accent-text is opaque in every palette. */
+  color: var(--accent-text);
+  font-size: 11.5px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+.copy-tip:not(:empty) {
+  opacity: 1;
+}
+
+.icon-button[data-copied] {
+  color: var(--ok);
 }
 
 .share-stop {
@@ -1139,6 +1186,22 @@ footer {
 
 .toast button:hover {
   background: var(--surface-hover);
+}
+
+.toast .toast-dismiss {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: none;
+  color: var(--muted);
+}
+
+.toast .toast-dismiss .icon {
+  width: 12px;
+  height: 12px;
 }
 
 @keyframes toast-in {

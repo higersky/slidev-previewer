@@ -187,8 +187,7 @@
       </footer>
     </div>
 
-    <div id="new-project-overlay" class="overlay" hidden>
-      <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="new-project-title">
+    <dialog id="new-project-dialog" class="dialog" aria-labelledby="new-project-title">
         <h2 id="new-project-title" data-i18n="ui.new_slidev_title"></h2>
         <form id="new-project-form" novalidate>
           <label class="field">
@@ -211,11 +210,14 @@
             <button id="new-project-create" class="primary" type="submit" data-i18n="ui.new_create"></button>
           </div>
         </form>
-      </div>
-    </div>
+    </dialog>
 
     <div id="menu" class="menu" role="menu" hidden></div>
-    <div id="toasts" class="toasts" aria-live="polite"></div>
+    <div id="toasts" class="toasts" role="region" data-i18n-aria="ui.notifications"></div>
+    <!-- Present at load so screen readers pick up every message written
+         into it; a live region inserted with its text already set is not
+         reliably announced. -->
+    <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
     <script src="app.js"></script>
   </body>
 </html>

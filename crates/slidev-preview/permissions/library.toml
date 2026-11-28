@@ -1,0 +1,25 @@
+# Every command of the library window. Keep this list equal to `generate_handler!`.
+[[permission]]
+identifier = "library"
+description = "All application commands, for the library window only."
+commands.allow = [
+  "app_info",
+  "settings_state",
+  "association_state",
+  "set_language_override",
+  "set_file_association",
+  "list_recents",
+  "remove_recent",
+  "remove_missing_recents",
+  "detect_scaffold_managers",
+  "start_scaffold",
+  "pick_project_dir",
+  "list_shares",
+  "stop_share",
+  "share_deck",
+  "open_deck",
+  "open_presenter",
+  "open_presenter_for_window",
+  "open_deck_dialog",
+  "pack_dist_flow",
+]

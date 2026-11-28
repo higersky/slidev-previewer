@@ -6,6 +6,7 @@ const emptyEl = document.getElementById("empty");
 const clearMissingButton = document.getElementById("clear-missing");
 const metaEl = document.getElementById("meta");
 const toastsEl = document.getElementById("toasts");
+const announcerEl = document.getElementById("announcer");
 const sharesEl = document.getElementById("shares");
 const sharesPanel = document.getElementById("shares-panel");
 const menuEl = document.getElementById("menu");
@@ -102,27 +103,85 @@ function errorText(error) {
   }
 }
 
+// Announce through a live region that exists at load. ariaNotify() is
+// preferred where available; otherwise write into the hidden announcer.
+// Only the message is announced, plus a hint when the toast carries an
+// action; control names are never read out.
+function announce(message, hasAction) {
+  const text = hasAction ? `${message} ${t("ui.actions_available")}` : message;
+  if (typeof announcerEl.ariaNotify === "function") {
+    announcerEl.ariaNotify(text);
+    return;
+  }
+  // Clear first so an identical message is still a change and gets read.
+  announcerEl.textContent = "";
+  requestAnimationFrame(() => {
+    announcerEl.textContent = text;
+  });
+}
+
 function toast(message, kind = "info", action = null) {
   const element = document.createElement("div");
   element.className = `toast ${kind}`;
   const text = document.createElement("span");
   text.textContent = message;
   element.append(text);
+  const dismiss = () => {
+    clearTimeout(timer);
+    // Hand focus to the next toast in DOM order (else the previous one)
+    // before removal, or it drops to <body>.
+    if (element.contains(document.activeElement)) {
+      const neighbour =
+        element.nextElementSibling ?? element.previousElementSibling;
+      neighbour?.querySelector("button")?.focus();
+    }
+    element.remove();
+  };
   if (action) {
     const button = document.createElement("button");
     button.type = "button";
     button.textContent = action.label;
     button.addEventListener("click", () => {
-      element.remove();
+      dismiss();
       action.run();
     });
     element.append(button);
   }
+  const close = document.createElement("button");
+  close.type = "button";
+  close.className = "toast-dismiss";
+  close.setAttribute("aria-label", t("ui.dismiss"));
+  close.append(icon("close"));
+  close.addEventListener("click", dismiss);
+  element.append(close);
   toastsEl.append(element);
-  setTimeout(() => element.remove(), kind === "error" ? 9000 : 6000);
+  announce(message, Boolean(action));
+  // Auto-dismiss waits while a control inside the toast holds focus.
+  const timer = setTimeout(() => {
+    if (element.contains(document.activeElement)) {
+      // Moving between the toast's own buttons still fires focusout; only
+      // a real departure dismisses.
+      element.addEventListener("focusout", (event) => {
+        if (!element.contains(event.relatedTarget)) dismiss();
+      });
+    } else {
+      dismiss();
+    }
+  }, kind === "error" ? 9000 : 6000);
 }
 
 function render(items) {
+  // The list is rebuilt from scratch; remember which control had focus so a
+  // refresh triggered by window focus does not drop keyboard users to <body>.
+  const focused = recentsEl.contains(document.activeElement)
+    ? document.activeElement
+    : null;
+  const focusedPath = focused?.closest(".recents-item")?.dataset.path;
+  const focusedClass = focused?.className;
+  const focusedIndex = focused
+    ? [...recentsEl.children].indexOf(focused.closest(".recents-item"))
+    : -1;
+
   recentsEl.replaceChildren();
   emptyEl.hidden = items.length > 0;
   // The sweep button only appears when there is something to sweep;
@@ -132,6 +191,7 @@ function render(items) {
   for (const item of items) {
     const row = document.createElement("li");
     row.className = item.exists ? "recents-item" : "recents-item missing";
+    row.dataset.path = item.path;
 
     const open = document.createElement("button");
     open.type = "button";
@@ -193,7 +253,17 @@ function render(items) {
 
     row.append(open, more);
     recentsEl.append(row);
+
   }
+  // Same row if it survived; otherwise the row now at that position (or the
+  // last one), so removing an entry never drops focus to <body>.
+  if (!focused) return;
+  const rows = [...recentsEl.children];
+  const target =
+    rows.find((row) => row.dataset.path === focusedPath) ??
+    rows[Math.min(focusedIndex, rows.length - 1)];
+  const selector = focusedClass.split(" ").map((name) => `.${name}`).join("");
+  target?.querySelector(selector)?.focus({ preventScroll: true });
 }
 
 function renderShares(items) {
@@ -225,18 +295,56 @@ function renderShares(items) {
       text.className = "share-url";
       text.textContent = url;
       text.title = url;
+      const feedback = document.createElement("span");
+      feedback.className = "copy-tip";
+      feedback.setAttribute("role", "status");
+      feedback.setAttribute("aria-live", "polite");
       const copy = document.createElement("button");
       copy.type = "button";
       copy.className = "icon-button";
       copy.title = t("ui.copy_link");
       copy.setAttribute("aria-label", t("ui.copy_link"));
       copy.append(icon("copy"));
-      copy.addEventListener("click", () => copyText(url));
-      line.append(text, copy);
+      copy.addEventListener("click", () => reportCopy(copy, feedback, url));
+      line.append(text, copy, feedback);
       row.append(line);
     }
     sharesEl.append(row);
   }
+}
+
+// Screen readers skip a message identical to the previous one from the same
+// region; a no-break space keeps repeated copies announceable.
+let lastCopyMessage = "";
+
+const copyTimers = new WeakMap();
+// Per-button sequence: a copy finishing after a newer one started must not
+// overwrite the newer feedback.
+const copySeq = new WeakMap();
+
+async function reportCopy(button, tip, url) {
+  clearTimeout(copyTimers.get(button));
+  button.removeAttribute("data-copied");
+  tip.textContent = "";
+  const seq = (copySeq.get(button) ?? 0) + 1;
+  copySeq.set(button, seq);
+  const ok = await copyText(url);
+  if (!ok || copySeq.get(button) !== seq) return;
+  let message = t("ui.copied");
+  if (message === lastCopyMessage) message += "\u00A0";
+  lastCopyMessage = message;
+  button.setAttribute("data-copied", "");
+  requestAnimationFrame(() => {
+    if (copySeq.get(button) !== seq) return;
+    tip.textContent = message;
+  });
+  copyTimers.set(
+    button,
+    setTimeout(() => {
+      button.removeAttribute("data-copied");
+      tip.textContent = "";
+    }, 2000),
+  );
 }
 
 function menuItem(iconName, label, disabled, action) {
@@ -295,7 +403,9 @@ function closeMenu({ restoreFocus = false } = {}) {
 }
 
 async function refresh() {
-  closeMenu();
+  // Give focus back to the trigger before render() snapshots it, so a
+  // refresh while a menu is open keeps the keyboard user on that row.
+  closeMenu({ restoreFocus: true });
   if (!invoke) return;
   try {
     const [recents, shares] = await Promise.all([
@@ -346,22 +456,21 @@ async function stopShare(path) {
   }
 }
 
+// Returns whether the clipboard write succeeded; the caller owns feedback.
 async function copyText(text) {
   try {
     await navigator.clipboard.writeText(text);
-    toast(t("ui.copied"), "ok");
+    return true;
   } catch {
     const area = document.createElement("textarea");
     area.value = text;
     document.body.append(area);
     area.select();
-    try {
-      document.execCommand("copy");
-      toast(t("ui.copied"), "ok");
-    } catch {
-      toast(t("ui.copy_failed", { text }), "error");
-    }
+    const copied = document.execCommand("copy");
     area.remove();
+    if (copied) return true;
+    toast(t("ui.copy_failed", { text }), "error");
+    return false;
   }
 }
 
@@ -398,7 +507,7 @@ async function clearMissing() {
 // the wizard collects name / directory / package manager and hands them to a
 // terminal window; the terminal owns the remaining prompts.
 
-const newProjectOverlay = document.getElementById("new-project-overlay");
+const newProjectDialog = document.getElementById("new-project-dialog");
 const newProjectForm = document.getElementById("new-project-form");
 const newProjectName = document.getElementById("new-project-name");
 const newProjectDir = document.getElementById("new-project-dir");
@@ -435,14 +544,11 @@ function openNewProjectDialog() {
   }
   setNewProjectError();
   renderManagerChoices();
-  document.body.classList.add("modal-open");
-  newProjectOverlay.hidden = false;
-  newProjectName.focus();
+  newProjectDialog.showModal();
 }
 
 function closeNewProjectDialog() {
-  document.body.classList.remove("modal-open");
-  newProjectOverlay.hidden = true;
+  newProjectDialog.close();
 }
 
 newProjectForm.addEventListener("submit", async (event) => {
@@ -473,11 +579,22 @@ document.getElementById("new-project-browse").addEventListener("click", async ()
 });
 
 document.getElementById("new-project-cancel").addEventListener("click", closeNewProjectDialog);
-newProjectOverlay.addEventListener("click", (event) => {
-  if (event.target === newProjectOverlay) closeNewProjectDialog();
+// A click on the backdrop reports the <dialog> itself as the target, but so
+// does a click on the card's own padding; only a point outside the card's
+// box is the backdrop.
+newProjectDialog.addEventListener("click", (event) => {
+  const box = newProjectDialog.getBoundingClientRect();
+  const outside =
+    event.clientX < box.left ||
+    event.clientX > box.right ||
+    event.clientY < box.top ||
+    event.clientY > box.bottom;
+  if (outside) closeNewProjectDialog();
 });
-window.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !newProjectOverlay.hidden) closeNewProjectDialog();
+// The browser restores focus to the previously focused element; the wizard
+// is always opened from the "New" button, so that is where focus lands.
+newProjectDialog.addEventListener("close", () => {
+  document.getElementById("new-slidev").focus();
 });
 async function packDist() {
   try {

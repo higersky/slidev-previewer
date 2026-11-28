@@ -1,0 +1,5 @@
+# Deck windows load untrusted deck content: only the presenter button's command.
+[[permission]]
+identifier = "deck"
+description = "Open a presenter window for the deck shown in this window."
+commands.allow = ["open_presenter_for_window"]
