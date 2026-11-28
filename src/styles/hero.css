@@ -37,7 +37,7 @@
   height: 48px;
   flex: none;
   border-radius: 12px;
-  background: var(--accent);
+  background: var(--brand);
   display: flex;
   flex-direction: column;
   justify-content: center;

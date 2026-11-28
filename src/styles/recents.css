@@ -47,8 +47,19 @@
   height: 1px;
   /* --border is only 5% off the hover fill and vanishes next to it. */
   background: var(--divider);
+  transition: opacity 0.12s ease;
 }
 
+/* The highlight is a clean block: a hovered row shows no divider of its
+   own, and the divider hanging off the row above it goes too, so the fill
+   is framed by empty space rather than crossed by a line. This is how
+   WinUI ListViewItem and macOS source lists behave. Dividers hang off the
+   bottom of each row, so "the line above the hovered row" belongs to the
+   previous row; :has() selects that row by its hovered next sibling. */
+.recents-item:hover:not(:last-child)::before,
+.recents-item:has(+ .recents-item:hover)::before {
+  opacity: 0;
+}
 
 .recents-item:hover {
   background: var(--surface-hover);

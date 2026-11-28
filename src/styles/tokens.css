@@ -10,7 +10,12 @@
   --faint: #646c7a;
   --border: #e3e6eb;
   --divider: #cdd2da;
-  --accent: #5b5bd6;
+  /* Windows default accent, in the shade WinUI uses for this theme
+     (SystemAccentColorDark1 in light, Light2 in dark). */
+  --accent: #0067c0;
+  /* The app mark keeps its own indigo; it is brand, not the interactive
+     accent, so it does not follow the Windows accent the buttons use. */
+  --brand: #5b5bd6;
   --accent-text: #ffffff;
   --error: #b93815;
   --ok: #15803d;
@@ -37,7 +42,8 @@
     --faint: #9aa2b0;
     --border: #2a2e35;
     --divider: #3c424b;
-    --accent: #7d80f0;
+    --accent: #4cc2ff;
+    --brand: #7d80f0;
     --accent-text: #111214;
     --error: #f26b5e;
     --ok: #3fcf7a;
