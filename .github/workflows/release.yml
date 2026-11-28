@@ -1,0 +1,68 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Windows x64
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          # Vite 8 requires ^20.19 || >=22.12
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - run: npm ci
+
+      - name: Check the tag matches Cargo.toml
+        shell: pwsh
+        run: |
+          # Same read as installer/build-installer.ps1.
+          $cargoToml = Get-Content Cargo.toml -Raw
+          if ($cargoToml -notmatch '(?m)^version\s*=\s*"([^"]+)"') {
+            throw 'Cannot read version from Cargo.toml'
+          }
+          $expected = "v$($Matches[1])"
+          if ("${{ github.ref_name }}" -ne $expected) {
+            throw "Tag ${{ github.ref_name }} does not match Cargo.toml version $expected"
+          }
+
+      - name: Build
+        run: cargo build --release --workspace
+
+      - name: Install Inno Setup
+        run: |
+          # Inno 7 ships ChineseSimplified.isl under Languages\; Inno 6 does
+          # not, so the chocolatey `innosetup` package cannot compile the .iss.
+          winget install --id JRSoftware.InnoSetup.7 -e -s winget --accept-source-agreements --accept-package-agreements
+          if (-not (Test-Path "${env:LOCALAPPDATA}\Programs\Inno Setup 7\ISCC.exe")) {
+            throw "Inno Setup 7 not found after winget install"
+          }
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          # -SkipBuild: cargo just produced the binaries; the script finds the
+          # winget install under %LOCALAPPDATA%\Programs\Inno Setup 7.
+          pwsh installer/build-installer.ps1 -SkipBuild
+
+      - name: Update release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: target/installer/slidev-packager-*-x64-setup.exe
+          generate_release_notes: true
