@@ -1,0 +1,86 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-hover: #f1f3f6;
+  --surface-active: #e8ebef;
+  --surface-raised: #ffffff;
+  --text: #16181d;
+  --muted: #565c67;
+  --faint: #646c7a;
+  --border: #e3e6eb;
+  --divider: #cdd2da;
+  --accent: #5b5bd6;
+  --accent-text: #ffffff;
+  --error: #b93815;
+  --ok: #15803d;
+  --ok-soft: rgba(21, 128, 61, 0.16);
+  --shadow: 0 1px 2px rgba(15, 23, 42, 0.04),
+    0 14px 32px -20px rgba(15, 23, 42, 0.22);
+  --shadow-pop: 0 10px 30px -10px rgba(15, 23, 42, 0.25),
+    0 2px 6px rgba(15, 23, 42, 0.08);
+  --titlebar-height: 0px;
+  --titlebar-bg: var(--bg);
+  --titlebar-border: var(--border);
+}
+
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111214;
+    --surface: #191b1f;
+    --surface-hover: #22252b;
+    --surface-active: #2b3038;
+    --surface-raised: #22252b;
+    --text: #edeef2;
+    --muted: #b4bac6;
+    --faint: #9aa2b0;
+    --border: #2a2e35;
+    --divider: #3c424b;
+    --accent: #7d80f0;
+    --accent-text: #111214;
+    --error: #f26b5e;
+    --ok: #3fcf7a;
+    --ok-soft: rgba(63, 207, 122, 0.18);
+    --shadow: 0 1px 2px rgba(0, 0, 0, 0.35),
+      0 18px 40px -24px rgba(0, 0, 0, 0.7);
+    --shadow-pop: 0 14px 36px -12px rgba(0, 0, 0, 0.8),
+      0 2px 8px rgba(0, 0, 0, 0.45);
+  }
+}
+
+
+/* Translucent surfaces only when the window has a compositor backdrop
+   (Windows 11 Mica); otherwise the opaque palette above is used. */
+html[data-backdrop="mica"] {
+  --bg: transparent;
+  --surface: rgba(255, 255, 255, 0.74);
+  /* Hover and active are overlay tints on the already-composited surface,
+     not further white layers: a second white layer composites lighter than
+     the panel in light mode, which inverted the highlight. */
+  --surface-hover: rgba(15, 23, 42, 0.035);
+  --surface-active: rgba(15, 23, 42, 0.06);
+  --border: rgba(15, 23, 42, 0.1);
+  --divider: rgba(15, 23, 42, 0.18);
+  --titlebar-bg: rgba(255, 255, 255, 0.42);
+  --titlebar-border: rgba(15, 23, 42, 0.08);
+}
+
+
+@media (prefers-color-scheme: dark) {
+  html[data-backdrop="mica"] {
+    --surface: rgba(25, 27, 31, 0.72);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --surface-active: rgba(255, 255, 255, 0.09);
+    --border: rgba(255, 255, 255, 0.1);
+    --divider: rgba(255, 255, 255, 0.18);
+    --titlebar-bg: rgba(17, 18, 20, 0.42);
+    --titlebar-border: rgba(255, 255, 255, 0.08);
+  }
+}
+
+
+html[data-backdrop="mica"],
+html[data-backdrop="mica"] body {
+  background: transparent;
+}

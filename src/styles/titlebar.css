@@ -1,0 +1,115 @@
+.titlebar {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 95;
+  height: var(--titlebar-height);
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  background: var(--titlebar-bg);
+  border-bottom: 1px solid var(--titlebar-border);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+.titlebar-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding-left: 4px;
+  min-width: 0;
+}
+
+
+.titlebar-mark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+
+.titlebar-mark span {
+  display: block;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+
+.titlebar-mark span:nth-child(2) {
+  width: 70%;
+}
+
+
+.titlebar-mark span:nth-child(3) {
+  width: 45%;
+}
+
+
+.titlebar-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+
+.window-controls {
+  display: flex;
+  align-items: stretch;
+  height: 100%;
+  margin-left: auto;
+}
+
+
+.window-control {
+  width: 46px;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+}
+
+
+.window-control:hover {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+
+.window-control:active:not(:disabled) {
+  transform: none;
+}
+
+
+.window-control.close:hover {
+  background: #c42b1c;
+  color: #ffffff;
+}
+
+
+.window-control:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+
+.window-icon {
+  width: 11px;
+  height: 11px;
+}

@@ -25,8 +25,8 @@ use i18n::{f, t};
 use settings::SettingsStore;
 use slidev_pack_core::EXTENSION;
 
-const DECK_SCRIPT: &str = include_str!("../../../ui/deck.js");
-/// Placeholder in `ui/deck.js` that receives the localized button title.
+const DECK_SCRIPT: &str = include_str!("../../../src/deck.js");
+/// Placeholder in `src/deck.js` that receives the localized button title.
 const PRESENTER_TITLE_TOKEN: &str = "__PRESENTER_TITLE__";
 
 struct AppState {

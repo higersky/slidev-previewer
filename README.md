@@ -22,21 +22,24 @@ slidev build  ->  dist/  ->  slidev-pack  ->  deck.slidevdeck  ->  slidev-previe
 
 ### Build from source
 
-Requires Rust 1.90 or newer. No Node or npm is needed; the UI is a set of static files that Tauri embeds at compile time.
+Requires Rust 1.90 or newer, and Node `^20.19` or `>=22.12` (what Vite 8 needs). The UI is bundled by [Vite](https://vite.dev/) at compile time: the `slidev-preview` build script runs `npm run build`, so there is no separate frontend step.
 
 - **Windows**: WebView2 Runtime (included with Windows 11)
 - **macOS**: system WebKit
 - **Linux**: `webkit2gtk-4.1`, `libsoup-3.0` and the GTK 3 development packages
 
 ```bash
+npm install          # once, and after package.json changes
 cargo build --release
 # target/release/slidev-pack
 # target/release/slidev-preview
 ```
 
+`npm install` must have run first. If npm cannot start or the bundle fails, the build script names the cause and the `npm install` fix.
+
 ### Windows installer
 
-Requires [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or newer (7.x recommended).
+Requires the Node toolchain from [Build from source](#build-from-source) with `npm install` already run, and [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or newer (7.x recommended). The script's `cargo build --release` bundles the UI through the build script.
 
 ```powershell
 pwsh installer/build-installer.ps1            # cargo build --release, then ISCC
@@ -195,6 +198,8 @@ All decks in one app run share the same origin, so `localStorage` and similar si
 
 ## Development
 
+Run `npm install` once first: `cargo test` compiles the `slidev-preview` binary, whose build script bundles the UI with npm.
+
 ```bash
 cargo test                 # unit and integration tests
 cargo test -p slidev-pack-core
@@ -210,7 +215,7 @@ cargo clippy --all-targets
 crates/slidev-pack-core    archive format, packing, extraction, message catalogs
 crates/slidev-pack-cli     the slidev-pack binary
 crates/slidev-preview      the desktop app
-ui/                       static files embedded into the app
+src/                      UI source, one ES module per component, bundled into dist/
 installer/                Windows installer script
 tests/gui/                WebDriver-based GUI test
 ```

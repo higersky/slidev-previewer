@@ -22,21 +22,24 @@ slidev build  ->  dist/  ->  slidev-pack  ->  deck.slidevdeck  ->  slidev-previe
 
 ### 从源码构建
 
-需要 Rust 1.90 或更新版本。不需要 Node 或 npm；界面是一组静态文件，由 Tauri 在编译期嵌入。
+需要 Rust 1.90 或更新版本，以及 Node `^20.19` 或 `>=22.12`（Vite 8 的要求）。界面由 [Vite](https://vite.dev/) 在编译期打包：`slidev-preview` 的 build script 会运行 `npm run build`，不需要单独的前端构建步骤。
 
 - **Windows**：WebView2 Runtime（Windows 11 自带）
 - **macOS**：系统 WebKit
 - **Linux**：`webkit2gtk-4.1`、`libsoup-3.0` 和 GTK 3 开发包
 
 ```bash
+npm install          # 首次构建前，以及 package.json 变更后
 cargo build --release
 # target/release/slidev-pack
 # target/release/slidev-preview
 ```
 
+必须先跑过 `npm install`。如果 npm 启动失败或打包失败，build script 会指出原因和 `npm install` 这个修法。
+
 ### Windows 安装器
 
-需要 [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 或更新版本（推荐 7.x）。
+需要[从源码构建](#从源码构建)里的 Node 工具链且已跑过 `npm install`，以及 [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 或更新版本（推荐 7.x）。脚本里的 `cargo build --release` 会经由 build script 打包界面。
 
 ```powershell
 pwsh installer/build-installer.ps1            # cargo build --release，然后 ISCC
@@ -195,6 +198,8 @@ slidev-preview --share ./q4-review.slidevdeck [--port 8000] [--lang zh-CN]
 
 ## 开发
 
+先跑一次 `npm install`：`cargo test` 会编译 `slidev-preview` 二进制，它的 build script 要用 npm 打包界面。
+
 ```bash
 cargo test                 # 单元测试和集成测试
 cargo test -p slidev-pack-core
@@ -210,7 +215,7 @@ cargo clippy --all-targets
 crates/slidev-pack-core    归档格式、打包、解包、消息目录
 crates/slidev-pack-cli     slidev-pack 可执行文件
 crates/slidev-preview      桌面应用
-ui/                       嵌入应用的静态文件
+src/                      界面源码，每个组件一个 ES module，打包到 dist/
 installer/                Windows 安装器脚本
 tests/gui/                基于 WebDriver 的 GUI 测试
 ```

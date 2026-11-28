@@ -1,0 +1,163 @@
+.share-head-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+  box-shadow: 0 0 0 3px var(--ok-soft);
+}
+
+
+h2 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+
+/* Multiple concurrent shares scroll inside their panel too; the only
+   element allowed to grow the page is the recents list's floor. */
+.shares {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+
+.share-note {
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.share-item {
+  padding: 4px 12px 12px;
+}
+
+
+.share-item + .share-item {
+  box-shadow: inset 0 1px 0 var(--divider);
+}
+
+
+.share-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+
+.share-title {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.share-link {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 4px 4px 4px 12px;
+  background: var(--surface-hover);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  position: relative;
+}
+
+
+.share-url {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo,
+    "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+
+
+.share-link .icon-button {
+  width: 28px;
+  height: 28px;
+}
+
+
+/* Inline feedback doubles as the live region: shown with opacity so the
+   status text stays in the accessibility tree. */
+.copy-tip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  padding: 4px 8px;
+  /* WinUI ToolTip is the one overlay kept at 4. */
+  border-radius: 4px;
+  background: var(--text);
+  /* --bg is transparent under Mica; --accent-text is opaque in every palette. */
+  color: var(--accent-text);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+
+
+.copy-tip:not(:empty) {
+  opacity: 1;
+}
+
+
+.share-stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+
+
+.share-stop:hover {
+  background: var(--surface-hover);
+}
+
+
+.share-stop .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}

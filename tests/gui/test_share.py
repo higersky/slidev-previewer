@@ -197,6 +197,10 @@ def backup_and_seed_recents(archive: Path):
         "title": "GUITest",
         "size": archive.stat().st_size,
         "opened_at": int(time.time()),
+        # Required by RecentEntry: without it the whole list fails to
+        # deserialize and the app starts empty. Names the cache directory,
+        # so any fixed value works for a deck that is never opened.
+        "hash": "gui-test-share",
     }
     entries = [seed] + [e for e in entries if e.get("path") != seed["path"]]
     recents.write_text(

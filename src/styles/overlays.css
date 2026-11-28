@@ -1,0 +1,185 @@
+.hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+
+
+.keycap {
+  display: inline-block;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--border);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo,
+    "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+  color: var(--text);
+}
+
+
+.menu {
+  position: fixed;
+  z-index: 100;
+  min-width: 172px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-pop);
+  animation: menu-in 0.12s ease-out;
+}
+
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  background: transparent;
+  border: none;
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+}
+
+
+.menu-item:hover:not(:disabled) {
+  /* The menu sits on --surface-raised, which equals --surface-hover in
+     dark; one step further keeps the hover visible. */
+  background: var(--surface-active);
+}
+
+
+.menu-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  background: var(--surface-hover);
+}
+
+
+.menu-item .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.98);
+  }
+}
+
+
+.toasts {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 48px));
+  z-index: 110;
+}
+
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+  box-shadow: var(--shadow-pop);
+  font-size: 13px;
+  line-height: 20px;
+  animation: toast-in 0.16s ease-out;
+}
+
+
+.toast::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+
+.toast.ok::before {
+  background: var(--ok);
+}
+
+
+.toast.error::before {
+  background: var(--error);
+}
+
+
+.toast span {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+
+.toast button {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0 8px;
+  font-size: 12px;
+  line-height: 24px;
+  white-space: nowrap;
+  border-radius: 4px;
+}
+
+
+.toast button:hover {
+  /* The toast sits on --surface-raised, which equals --surface-hover in
+     dark; one step further keeps the hover visible. */
+  background: var(--surface-active);
+}
+
+
+.toast .toast-dismiss {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  flex: none;
+  border: none;
+  color: var(--muted);
+}
+
+
+.toast .toast-dismiss .icon {
+  width: 12px;
+  height: 12px;
+}
+
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}

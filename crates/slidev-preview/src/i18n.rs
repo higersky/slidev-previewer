@@ -51,12 +51,42 @@ mod tests {
 
     #[test]
     fn ui_references_have_messages() {
-        let html = include_str!("../../../ui/index.html");
-        let script = include_str!("../../../ui/app.js");
+        let html = include_str!("../../../index.html");
         let mut referenced = keys_in(html, "data-i18n=\"");
         referenced.extend(keys_in(html, "data-i18n-title=\""));
         referenced.extend(keys_in(html, "data-i18n-aria=\""));
-        referenced.extend(keys_in(script, "t(\""));
+        // Every frontend module, so splitting the script into components
+        // cannot drop keys from this check. The list is explicit; the
+        // guard below fails if a module is added without being listed.
+        const MODULES: &[&str] = &[
+            include_str!("../../../src/main.js"),
+            include_str!("../../../src/data.js"),
+            include_str!("../../../src/dom.js"),
+            include_str!("../../../src/menu.js"),
+            include_str!("../../../src/new-project.js"),
+            include_str!("../../../src/recents.js"),
+            include_str!("../../../src/settings.js"),
+            include_str!("../../../src/shares.js"),
+            include_str!("../../../src/tauri.js"),
+            include_str!("../../../src/toast.js"),
+            include_str!("../../../src/window.js"),
+        ];
+        let on_disk = std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../src"))
+            .expect("frontend src/ directory")
+            .filter_map(|entry| {
+                let path = entry.ok()?.path();
+                let name = path.file_name()?.to_str()?.to_string();
+                (name.ends_with(".js") && name != "deck.js").then_some(name)
+            })
+            .count();
+        assert_eq!(
+            on_disk,
+            MODULES.len(),
+            "a frontend module was added or removed without updating this list"
+        );
+        for script in MODULES {
+            referenced.extend(keys_in(script, "t(\""));
+        }
         assert!(!referenced.is_empty());
         for key in referenced {
             if !key.starts_with("ui.") && !key.starts_with("preview.") {

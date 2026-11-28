@@ -5,7 +5,9 @@
 #   pwsh installer/build-installer.ps1 -SkipBuild # only re-run ISCC
 #   pwsh installer/build-installer.ps1 -Version 0.2.0
 #
-# Requires: Rust toolchain (unless -SkipBuild) and Inno Setup 6.0.6+/7.x.
+# Requires: Rust toolchain and Node ^20.19 / >=22.12 with `npm install`
+# already run in the repo root (both unless -SkipBuild), and Inno Setup
+# 6.0.6+/7.x. The build script bundles the UI with Vite via npm.
 # ISCC.exe is located via, in order: PATH, winget install location.
 param(
     [switch]$SkipBuild,
@@ -27,6 +29,8 @@ Write-Host "Version: $Version"
 
 if (-not $SkipBuild) {
     Write-Host 'Building Rust binaries (release)...'
+    # The slidev-preview build script bundles the UI with Vite first, so
+    # `npm install` must have been run (see the README).
     cargo build --release --manifest-path (Join-Path $repo 'Cargo.toml')
 }
 

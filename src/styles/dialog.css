@@ -1,0 +1,138 @@
+/* Native modal: the browser supplies the top layer, focus trap and the
+   inert background. The backdrop stays clear because the frost is painted
+   on the page content itself (see below). :where() keeps specificity at
+   zero so .dialog's border and padding win; this only clears the UA
+   defaults on the element itself. */
+:where(dialog.dialog) {
+  border: none;
+  padding: 0;
+  color: var(--text);
+}
+
+
+dialog.dialog::backdrop {
+  background: transparent;
+}
+
+
+.dialog {
+  width: min(420px, calc(100vw - 48px));
+  margin: auto;
+  /* Opaque even under Mica: a modal must not let the dark scrim show
+     through; the Mica surface tint is for in-page panels only. */
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.25);
+}
+
+
+@media (prefers-color-scheme: dark) {
+  .dialog {
+    background: #191b1f;
+  }
+}
+
+
+.dialog h2 {
+  margin: 0 0 16px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  color: var(--text);
+}
+
+
+.dialog .field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+  border: none;
+  padding: 0;
+}
+
+
+.dialog input[type="text"] {
+  width: 100%;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--text);
+  /* Opaque fill: `--bg` is transparent under Mica, and the 10%-alpha
+     border is invisible against it. The fill matches the dialog, so the
+     border carries the whole 3:1 non-text boundary (WCAG 1.4.11). */
+  background: #ffffff;
+  border: 1px solid #8b919a;
+  border-radius: 4px;
+}
+
+
+.dialog input[type="text"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+
+@media (forced-colors: active) {
+  .dialog input[type="text"]:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+
+@media (prefers-color-scheme: dark) {
+  .dialog input[type="text"] {
+    background: #23262b;
+    border-color: #656c78;
+  }
+}
+
+
+.dialog .dir-row {
+  display: flex;
+  gap: 8px;
+}
+
+
+.dialog .dir-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+
+.dialog fieldset legend {
+  padding: 0;
+}
+
+
+.manager-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 16px;
+  color: var(--text);
+  font-size: 13px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+
+.dialog-error {
+  margin: 0 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--error);
+}
+
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

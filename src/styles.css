@@ -1,0 +1,14 @@
+/* Entry stylesheet. Vite inlines every @import into one minified file at
+   build time, so this is only the cascade order. Tokens first; everything
+   else in the order the single-file stylesheet used to have. */
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/titlebar.css";
+@import "./styles/hero.css";
+@import "./styles/buttons.css";
+@import "./styles/layout.css";
+@import "./styles/dialog.css";
+@import "./styles/shares.css";
+@import "./styles/recents.css";
+@import "./styles/settings.css";
+@import "./styles/overlays.css";

@@ -1,0 +1,121 @@
+* {
+  box-sizing: border-box;
+}
+
+
+[hidden] {
+  display: none !important;
+}
+
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+
+html {
+  height: 100%;
+}
+
+
+body {
+  min-height: 100%;
+}
+
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  /* Segoe UI Variable is the Windows 11 UI face; on Windows 10, macOS and
+     Linux the chain falls through to the platform's own UI sans. */
+  font-family: "Segoe UI Variable Text", "Segoe UI", -apple-system,
+    BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI",
+    "Microsoft YaHei", "Noto Sans CJK SC", "Source Han Sans SC", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+
+html[data-chrome="custom"] {
+  --titlebar-height: 40px;
+}
+
+
+html[data-chrome="custom"] .titlebar {
+  display: flex;
+}
+
+
+.icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+
+/* Blurring the page content is the guaranteed frosted-glass path: a plain
+   filter on the content always renders, unlike a backdrop-filter sampling
+   what is behind the overlay. */
+body:has(dialog.dialog:modal) .shell,
+body:has(dialog.dialog:modal) .titlebar {
+  /* Gentle desaturation settles the accent color blobs into the frosted
+   * plate; heavy saturation would instead make them glow. */
+  filter: blur(14px) saturate(0.7);
+}
+
+
+body.settings-open #recents-panel,
+body.settings-open #shares-panel {
+  display: none !important;
+}
+
+
+body.settings-open .actions {
+  display: none;
+}
+
+
+footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+  padding: 16px 4px 0;
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

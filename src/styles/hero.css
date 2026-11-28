@@ -1,0 +1,88 @@
+.shell {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px 28px 22px;
+  display: flex;
+  flex-direction: column;
+  /* Fill the viewport exactly: the footer sits at the bottom and the page
+     never grows. Panels shrink as the window gets shorter and their lists
+     scroll inside; anything past the window's minimum size is clipped. */
+  height: calc(100vh - var(--titlebar-height));
+  min-height: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+
+.hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+
+.mark {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--accent);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 0 12px;
+}
+
+
+.mark span {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+
+.mark span:nth-child(2) {
+  width: 70%;
+}
+
+
+.mark span:nth-child(3) {
+  width: 45%;
+}
+
+
+h1 {
+  margin: 0;
+  /* WinUI Subtitle: 20/28 semibold */
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+}
+
+
+.subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+
+.actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}

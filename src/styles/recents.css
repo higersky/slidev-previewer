@@ -1,0 +1,215 @@
+.recents,
+.shares {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+
+.recents {
+  flex: 1;
+  /* Exactly as tall as its rows until the panel hits the viewport cap,
+     then scroll inside. */
+  min-height: 0;
+  max-height: min(60vh, 480px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+
+/* An empty list must not take space from the empty state below it. */
+.recents:empty {
+  display: none;
+}
+
+
+.recents-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  /* The divider is a positioned pseudo-element, not a border or a shadow:
+     a border would add 1px to every row after the first and shift its
+     content. It hangs off the bottom of the row above so a hovered row's
+     fill sits below the line instead of drawing it inside its own edge. */
+  position: relative;
+  /* The hover fill is painted here, so the rounding lives here; the deck
+     button inside is transparent and only carries the focus ring. */
+  border-radius: 4px;
+}
+
+
+.recents-item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  /* --border is only 5% off the hover fill and vanishes next to it. */
+  background: var(--divider);
+}
+
+
+.recents-item:hover {
+  background: var(--surface-hover);
+}
+
+
+.deck {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* 16 puts the leading icon on the same line as the panel heading
+     (panel 4 + row 16 = heading 4 + 16) and gives the trailing control
+     the same inset. */
+  padding: 12px 16px;
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: inherit;
+  /* Inner = outer − padding: the 8px panel holds rows with 4px padding. */
+  border-radius: 4px;
+}
+
+
+.deck:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+
+.deck-badge {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+
+.recents-item.missing .deck-badge {
+  color: var(--faint);
+}
+
+
+.recents-item.missing .deck-title {
+  color: var(--faint);
+}
+
+
+.deck-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+
+.deck-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+}
+
+
+.deck-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+
+.deck-meta {
+  flex: none;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 16px;
+  /* Size and time are mostly words in some locales; tabular figures keep
+     the digits aligned without forcing a mono face on the CJK text. */
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+
+.deck-path {
+  color: var(--muted);
+  /* CJK faces before the generic: none of the mono faces cover CJK, so a
+     path with a Chinese folder name would otherwise fall to SimSun. */
+  font-family: ui-monospace, "SF Mono", "Cascadia Code", Consolas, Menlo,
+    "Microsoft YaHei UI", "Microsoft YaHei", monospace;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+
+.row-more {
+  margin-right: 8px;
+}
+
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  text-align: center;
+  padding: 40px 24px;
+}
+
+
+.empty-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--surface-active);
+  color: var(--muted);
+  margin-bottom: 16px;
+}
+
+
+.empty-icon .icon {
+  width: 24px;
+  height: 24px;
+}
+
+
+.empty-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+
+.empty-text {
+  margin: 4px 0 0;
+  max-width: 46ch;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+
+/* Same action as "Open deck" in the header (both call openDeckDialog), so it
+   carries the same .primary styling; the two are never on screen together. */
+.empty-action {
+  margin-top: 16px;
+}
