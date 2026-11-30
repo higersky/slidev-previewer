@@ -4,25 +4,34 @@
 
 Pack a Slidev build into a single `.slidevdeck` file and preview it in a desktop app.
 
-`slidev-pack` is a CLI that turns a `dist` directory into one archive. `slidev-preview` is a small desktop app (Tauri 2, system WebView) that opens those archives, can pack a `dist` directory itself, and can share a deck over HTTP on the local network. Both are built on `slidev-pack-core`, so the file format and its validation live in one place.
+`slidev-pack` is a CLI that turns a `dist` directory into one archive. `slidev-preview` is a desktop app (Tauri 2, system WebView) that opens those archives, packs projects itself, and shares a deck over HTTP on the LAN. Both use `slidev-pack-core`.
 
 ```
 slidev build  ->  dist/  ->  slidev-pack  ->  deck.slidevdeck  ->  slidev-preview
 ```
 
-## Why
+- [Getting started](#getting-started)
+- [Usage](#usage)
+  - [CLI](#cli)
+  - [Desktop app](#desktop-app)
+- [How it works](#how-it-works)
+- [Reference](#reference)
+  - [File format](#file-format)
+  - [Security](#security)
+  - [Known limitations](#known-limitations)
+- [Contributing](#contributing)
 
-`slidev build` produces a regular SPA: `index.html` references `/assets/...` and routing uses history mode (`/2`, `/presenter/`). Opening it over `file://` does not work, so a deck normally needs a dev server or a static host to be viewed. A `.slidevdeck` file can be emailed, put on a USB stick, or attached to a release, and opened with a double click.
+## Getting started
 
-## Install
+`slidev build` produces an SPA with absolute asset paths and history routing, which does not work over `file://`. A deck therefore needs a server to be viewed. A `.slidevdeck` file can be emailed, put on a USB stick, or attached to a release, and opened with a double click.
+
+### Install
 
 **Windows**: download the installer from the Releases page. It installs into `%LocalAppData%\Programs\Slidev Preview` for the current user, without admin rights. Optional tasks add the install directory to `PATH` and associate `.slidevdeck` files.
 
-**Other platforms** (and Windows, if you prefer): build from source.
+#### Build from source
 
-### Build from source
-
-Requires Rust 1.90 or newer, and Node `^20.19` or `>=22.12` (what Vite 8 needs). The UI is bundled by [Vite](https://vite.dev/) at compile time: the `slidev-preview` build script runs `npm run build`, so there is no separate frontend step.
+Requires Rust 1.90 or newer, and Node `^20.19` or `>=22.12` (what Vite 8 needs). The `slidev-preview` build script bundles the UI with [Vite](https://vite.dev/), so there is no separate frontend step.
 
 - **Windows**: WebView2 Runtime (included with Windows 11)
 - **macOS**: system WebKit
@@ -35,20 +44,20 @@ cargo build --release
 # target/release/slidev-preview
 ```
 
-`npm install` must have run first. If npm cannot start or the bundle fails, the build script names the cause and the `npm install` fix.
+#### Windows installer
 
-### Windows installer
-
-Requires the Node toolchain from [Build from source](#build-from-source) with `npm install` already run, and [Inno Setup](https://jrsoftware.org/isdl.php) 7.x. The script's `cargo build --release` bundles the UI through the build script.
+Requires the [Build from source](#build-from-source) toolchain with `npm install` already run, and [Inno Setup](https://jrsoftware.org/isdl.php) 7.x.
 
 ```powershell
 pwsh installer/build-installer.ps1            # cargo build --release, then ISCC
 pwsh installer/build-installer.ps1 -SkipBuild # re-run ISCC only
 ```
 
-The result is `target/installer/slidev-packager-<version>-x64-setup.exe`. The version is read from `Cargo.toml`; `-Version` overrides it. The installer is not code-signed.
+The result is `target/installer/slidev-packager-<version>-x64-setup.exe`. The version comes from `Cargo.toml` unless `-Version` is given. The installer is not code-signed.
 
-## CLI
+## Usage
+
+### CLI
 
 ```bash
 # Pack a build. Output defaults to <project>/<project>.slidevdeck.
@@ -74,66 +83,39 @@ slidev-pack bundle q4-review.slidevdeck -o "Q4 Review.exe" --viewer path/to/slid
 
 `pack` requires an `index.html` in the source directory and refuses to write the archive into that same directory. `unpack` refuses a non-empty destination unless `--force` is given.
 
-`bundle` copies `slidev-preview[.exe]` from next to `slidev-pack` (or `--viewer`) and appends the deck and a 32-byte trailer. The result is a normal executable: double-clicking it opens the deck with the previewer, no installation needed. It needs the WebView2 Runtime on the target machine (built into Windows 11). The output defaults to `<deck>.exe` next to the deck; `--force` overwrites an existing file.
+`bundle` copies `slidev-preview[.exe]` from next to `slidev-pack` (or `--viewer`) and appends the deck and a 32-byte trailer. The result is a normal executable that opens the deck on a machine with the WebView2 Runtime (built into Windows 11) and no previewer installed. The output defaults to `<deck>.exe` next to the deck; `--force` overwrites.
 
-## Desktop app
+### Desktop app
 
 ```bash
 slidev-preview                          # open the library
 slidev-preview ./q4-review.slidevdeck   # open a deck directly
 ```
 
-- **Open** a `.slidevdeck` file, or drop one onto the window. Dropping a folder packs it (see **Pack Slidev project**). Recent decks are listed in the library.
-- **New Slidev project** runs the official scaffold (`pnpm create slidev` or `npm init slidev@latest`) in a terminal window. The button appears when pnpm or npm is found on `PATH`; the scaffold's own prompts are answered in the terminal.
-- **Pack Slidev project** takes a folder and detects what it is: a built `dist` (has `index.html`) is packed as is; a Slidev project (has `slides.md`) is built first with `<manager> run build`, with the build output shown in the dialog. The package manager is read from the lockfile (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `package-lock.json`), else the first of pnpm / yarn / bun / npm found on `PATH`. The output is a `.slidevdeck`, or a portable `.exe` that opens without the previewer. Folders can also be dropped onto the window; they open the same dialog with the folder filled in. Closing the dialog during a build cancels it.
+- **Open** a `.slidevdeck` file, or drop one onto the window. Recent decks are listed in the library.
+- **New Slidev project** runs the official scaffold (`pnpm create slidev` or `npm init slidev@latest`) in a terminal window. The button appears when pnpm or npm is on `PATH`.
+- **Pack Slidev project** takes a folder, or one dropped on the window. A built `dist` (`index.html`) is packed as is. A project (`slides.md`) is built first; the package manager comes from the lockfile, or else the first of pnpm, yarn, bun, npm found on `PATH`. The build log is shown in the dialog, and closing the dialog cancels the build. Output is a `.slidevdeck` or a portable `.exe`.
 - Each deck opens in its own window. Opening the same file again focuses the existing window.
 - **Presenter window** (in the `...` menu of a recent deck, or in the menu injected at the bottom left of a deck) opens `/presenter/` for the same deck in a second window.
 - **Share** serves a deck over HTTP so phones and other machines on the LAN can view it. See [Sharing](#sharing).
 - Closing the library window quits the app and all deck windows.
 
-The app is single-instance: launching it again (for example by double-clicking another `.slidevdeck`) hands the argument to the running instance.
+The app is single-instance: launching it again, for example by double-clicking another `.slidevdeck`, hands the argument to the running instance.
 
 When a deck is opened through a file association or from the command line, only the deck window is shown and the library stays hidden until the last deck window is closed.
 
-On Windows the main window has a custom title bar. On Windows 11 it uses the Mica material; on Windows 10 it falls back to an opaque background. macOS and Linux keep the native title bar.
+A bundled `.exe` (see [`slidev-pack bundle`](#cli)) runs in portable mode: it opens its embedded deck and nothing else. No library, recents, sharing or file association; the presenter window and content language still work. The extracted deck and WebView2 profile live in a `slidev-preview-*` directory under the system temp folder, removed on exit where Windows allows it and swept by the next portable launch otherwise. Closing the last deck window ends the process. Passing another `.slidevdeck` on the command line starts a normal launch instead.
 
-A bundled `.exe` (see [`slidev-pack bundle`](#cli)) runs in portable mode: it opens its embedded deck and nothing else. There is no library, recents, sharing or file association; the deck's **presenter window** and the **content language** setting still work, but the language choice is not remembered. The session (extracted deck and WebView2 profile) lives in a `slidev-preview-*` directory under the system temp folder, not in the user's profile. It is removed on exit where Windows allows it, and whatever a crash or WebView2 leaves behind is swept by the next portable launch. Closing the last deck window ends the process. Passing another `.slidevdeck` on the command line starts a normal launch with that deck instead.
-
-## How it works
-
-The previewer does not start a web server. It extracts the archive into a content-addressed cache (keyed by the file's SHA-256) and serves that directory to the WebView through a custom protocol:
-
-- Linux and macOS: `slidev://localhost/`
-- Windows: `https://slidev.localhost/`
-
-The extracted directory is the site root, so absolute asset paths resolve as they would on a static host. Extension-less paths that do not match a file fall back to the entry document, which is what history routing needs. Responses carry proper MIME types and support `Range` requests, so video and audio can seek. A single response is capped at 8 MiB and the browser requests further ranges as needed.
-
-If `index.html` was built with `--base /sub/`, the window opens `/sub/` and the same directory is served under that prefix.
-
-Every deck window is mapped to its own site root by its webview label. Closing a window unmounts it.
-
-### Language of a deck
-
-Browsers pick CJK fallback fonts from the document's `lang`. Slidev's default is `lang="en"`, which makes Simplified Chinese render with Japanese glyphs on many Linux systems. Either declare the language in the deck's frontmatter:
-
-```yaml
----
-lang: zh-CN
----
-```
-
-or override it in the previewer's settings, which rewrites `<html lang>` when serving the deck and leaves the archive untouched.
-
-## Settings
+#### Settings
 
 The gear button in the top right (`Ctrl/⌘ + ,`) opens the settings page.
 
-- **File association** registers `.slidevdeck` for the current user. Linux: a desktop entry and shared-mime-info definition under `$XDG_DATA_HOME`, plus `xdg-mime default`. Windows: `HKCU\Software\Classes`. On macOS the association has to be declared in the app bundle's `Info.plist` and cannot be changed at runtime. The association points at the current executable, so it has to be redone after moving the app.
+- **File association** registers `.slidevdeck` for the current user (Linux: a desktop entry and shared-mime-info definition; Windows: `HKCU\Software\Classes`). macOS needs it declared in the app bundle's `Info.plist` and cannot change it at runtime. The association points at the current executable, so redo it after moving the app.
 - **Content language** forces the deck's `<html lang>`: follow the deck, `zh-CN`, `zh-TW`, `ja` or `en`. Open windows reload when it changes.
 
 Settings are stored in `settings.json` in the app's config directory.
 
-## Sharing
+#### Sharing
 
 Sharing is opt-in. The app listens on a random port on all IPv4 interfaces and shows the LAN addresses in a "Sharing" panel; **Stop sharing** closes the listener.
 
@@ -145,11 +127,40 @@ slidev-preview --share ./q4-review.slidevdeck [--port 8000] [--lang zh-CN]
 
 The URLs are printed to the terminal; `Ctrl+C` stops the server.
 
-A share link looks like `http://192.168.1.20:52341/?key=<32 random hex characters>`. The first request exchanges the key for a session cookie and redirects to the same URL without the key, so it does not leak through `Referer` headers or browser history. After that the cookie authorizes the absolute asset requests.
+A share link looks like `http://192.168.1.20:52341/?key=<32 random hex characters>`. The first request exchanges the key for a session cookie and redirects to the same URL without the key, so it does not leak through `Referer` headers or browser history.
 
 Sharing uses plain HTTP and the link itself is the only credential. Use it on trusted networks only.
 
-## File format
+## How it works
+
+### Serving a deck
+
+Local preview does not start a web server. The previewer extracts the archive into a content-addressed cache (keyed by the file's SHA-256) and serves that directory to the WebView through a custom protocol:
+
+- Linux and macOS: `slidev://localhost/`
+- Windows: `https://slidev.localhost/`
+
+The extracted directory is the site root, so absolute asset paths resolve as on a static host, and extension-less paths fall back to the entry document for history routing. Responses carry MIME types and support `Range` requests for media; a single response is capped at 8 MiB.
+
+If `index.html` was built with `--base /sub/`, the window opens `/sub/` and the same directory is served under that prefix.
+
+Every deck window is mapped to its own site root by its webview label. Closing a window unmounts it.
+
+### Language of a deck
+
+Browsers pick CJK fallback fonts from the document's `lang`. Slidev defaults to `lang="en"`, which renders Simplified Chinese with Japanese glyphs on many Linux systems. Declare the language in the deck's frontmatter:
+
+```yaml
+---
+lang: zh-CN
+---
+```
+
+or override it in the previewer's settings, which rewrites `<html lang>` when serving and leaves the archive untouched.
+
+## Reference
+
+### File format
 
 A `.slidevdeck` file is a ZIP archive that can be opened with any unzip tool. The only addition is `slidev-pack.json` at the root:
 
@@ -175,7 +186,7 @@ A `.slidevdeck` file is a ZIP archive that can be opened with any unzip tool. Th
 
 A plain ZIP without a manifest can be previewed as well; its entry is treated as `index.html`.
 
-### Bundled `.exe`
+#### Bundled `.exe`
 
 A bundle is the previewer binary followed by the deck and a 32-byte trailer, all little-endian `u64`:
 
@@ -185,37 +196,39 @@ A bundle is the previewer binary followed by the deck and a 32-byte trailer, all
 
 The previewer reads its own trailer at startup; Windows loads the file as an ordinary PE image and ignores the appended bytes. This also means bundles cannot be Authenticode-signed: a signature covers the whole file.
 
-## Localization
+### Localization
 
-All user-facing text lives in JSON catalogs and the code only refers to keys:
+User-facing text lives in JSON catalogs; the code refers to keys only:
 
 - `crates/<crate>/locales/en.json`: the fallback. Every key must exist here.
 - `crates/<crate>/locales/zh-CN.json`: Simplified Chinese.
 
-Placeholders are written as `{path}` or `{error}`. The language is chosen once at startup from the system locale (`zh-CN` on Chinese systems, English elsewhere). Missing keys fall back to English, then to the key name.
+Placeholders are `{path}` or `{error}`. The language is chosen at startup from the system locale. Missing keys fall back to English, then to the key name.
 
-To add a language, copy `en.json` to `<locale>.json`, translate it, and add one line to the catalog list in the crate's `i18n.rs`. Tests check that every key referenced from the Rust sources and the UI exists, and that each locale covers every English key with the same set of placeholders.
+To add a language, copy `en.json` to `<locale>.json`, translate it, and add one line to the catalog list in the crate's `i18n.rs`. Tests check that every referenced key exists and that each locale covers every English key with the same placeholders.
 
-## Security
+### Security
 
 - Extraction validates entry names with `enclosed_name` and rejects symbolic links, so an archive cannot write outside the destination.
 - Limits: 100,000 files and 4 GiB extracted per archive.
 - Local preview does not open a TCP port. The custom protocol is only reachable from the app's own WebView.
 - Sharing listens on `0.0.0.0`, protected by a random key and a session cookie. There is no TLS and no rate limiting.
-- The cache is keyed by content hash, written to a temporary directory first and renamed into place, so the same file is not extracted twice. On startup the app keeps the cache only for decks in the recent list and deletes everything else (decks removed from the list, crash-left temporary directories, older format versions); a deleted deck is simply extracted again when reopened.
+- The cache is keyed by content hash and written to a temporary directory before being renamed into place. On startup the app keeps only the caches of decks in the recent list; anything else is deleted and extracted again when reopened.
 
-All decks in one app run share the same origin, so `localStorage` and similar site data are visible across them. Deck contents are treated as untrusted input and run in the WebView with the same level of trust as a web page opened in a browser.
+All decks in one app run share the same origin, so `localStorage` is visible across them. Deck contents run with the same level of trust as a web page.
 
-## Known limitations
+### Known limitations
 
 - No code signing. Windows SmartScreen may warn about the downloaded installer.
 - Remote resources (fonts, video, embedded pages) still need network access.
 - The presenter window has to be opened manually; there is no automatic placement on a second screen.
-- Media is served in ranges. A request for a very large file without a `Range` header is still read into memory as a whole.
+- A very large file requested without a `Range` header is read into memory as a whole.
 
-## Development
+## Contributing
 
-Run `npm install` once first: `cargo test` compiles the `slidev-preview` binary, whose build script bundles the UI with npm.
+### Development
+
+Run `npm install` once first; `cargo test` builds the UI through the `slidev-preview` build script.
 
 ```bash
 cargo test                 # unit and integration tests
@@ -224,9 +237,9 @@ cargo fmt --check
 cargo clippy --all-targets
 ```
 
-`tests/gui/test_share.py` drives the share flow through the real WebView. It needs a debug build (`cargo build -p slidev-preview`), `tauri-driver` on `PATH`, and a matching `msedgedriver` (pass its path with `--native-driver` if it is not on `PATH`). It only runs on Windows and touches the real `recents.json`, which it backs up and restores.
+`tests/gui/test_share.py` drives the share flow through the real WebView. It needs a debug build, `tauri-driver` on `PATH`, and a matching `msedgedriver` (`--native-driver` if not on `PATH`). Windows only; it backs up and restores the real `recents.json`.
 
-## Repository layout
+### Repository layout
 
 ```
 crates/slidev-pack-core    archive format, packing, extraction, message catalogs
