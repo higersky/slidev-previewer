@@ -6,9 +6,10 @@
 #   pwsh installer/build-installer.ps1 -Version 0.2.0
 #
 # Requires: Rust toolchain and Node ^20.19 / >=22.12 with `npm install`
-# already run in the repo root (both unless -SkipBuild), and Inno Setup
-# 6.0.6+/7.x. The build script bundles the UI with Vite via npm.
-# ISCC.exe is located via, in order: PATH, winget install location.
+# already run in the repo root (both unless -SkipBuild), and Inno Setup 7.x.
+# The build script bundles the UI with Vite via npm.
+# ISCC.exe is located in the Inno Setup 7 install locations
+# (ProgramFiles, ProgramFiles(x86), %LOCALAPPDATA%\Programs).
 param(
     [switch]$SkipBuild,
     [string]$Version
@@ -44,22 +45,15 @@ foreach ($exe in $exes) {
     }
 }
 
-$iscc = Get-Command 'ISCC.exe' -ErrorAction SilentlyContinue
-if (-not $iscc) {
-    $candidates = @(
-        (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe')
-        (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe')
-        (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
-        (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe')
-        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 7\ISCC.exe')
-        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
-    )
-    $iscc = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+$candidates = @(
+    (Join-Path $env:ProgramFiles 'Inno Setup 7\ISCC.exe')
+    (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 7\ISCC.exe')
+    (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 7\ISCC.exe')
+)
+$isccPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $isccPath) {
+    throw 'Inno Setup 7 not found. Install it: winget install --id JRSoftware.InnoSetup.7 -e -s winget'
 }
-if (-not $iscc) {
-    throw 'ISCC.exe not found. Install Inno Setup: winget install --id JRSoftware.InnoSetup.7 -e -s winget'
-}
-$isccPath = if ($iscc -is [string]) { $iscc } else { $iscc.Source }
 Write-Host "Inno Setup compiler: $isccPath"
 
 & $isccPath (Join-Path $repo 'installer/slidev-preview.iss') "/DMyAppVersion=$Version"

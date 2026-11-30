@@ -2,7 +2,7 @@
 ;
 ; Build via installer/build-installer.ps1, or directly:
 ;   ISCC.exe installer\slidev-preview.iss
-; Requires Inno Setup 6.3+ (UTF-8 without BOM) with ISPP.
+; Requires Inno Setup 7.x
 
 ; Version of slidev-preview.exe / slidev-pack.exe; keep in sync with
 ; [workspace.package] version in Cargo.toml. build-installer.ps1 passes the
