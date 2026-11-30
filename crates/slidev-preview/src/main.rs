@@ -3,6 +3,7 @@
 mod association;
 mod document;
 mod i18n;
+mod packflow;
 mod protocol;
 mod recents;
 mod scaffold;
@@ -72,15 +73,6 @@ impl ShareSession {
     async fn stop_server(self) {
         self.server.stop().await;
     }
-}
-
-#[derive(Debug, Serialize)]
-struct PackResult {
-    output: String,
-    files: u64,
-    bytes: u64,
-    archive_bytes: u64,
-    title: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -170,6 +162,142 @@ async fn detect_scaffold_managers() -> Vec<scaffold::ScaffoldManager> {
     tauri::async_runtime::spawn_blocking(scaffold::detect)
         .await
         .unwrap_or_default()
+}
+
+/// Kill the running build, if any. The dialog calls this when it is closed
+/// mid-build so a dismissed pack does not keep writing to `dist`.
+#[tauri::command]
+fn cancel_pack() {
+    packflow::cancel();
+}
+
+/// What kind of Slidev directory `path` is, for the pack dialog.
+#[tauri::command]
+async fn detect_source(path: String) -> Result<packflow::Source, packflow::NotSlidev> {
+    tauri::async_runtime::spawn_blocking(move || packflow::detect(Path::new(&path)))
+        .await
+        .map_err(|error| packflow::NotSlidev {
+            path: format!("internal error: {error}"),
+        })?
+}
+
+/// Outcome of [`pack_source`]: either a `.slidevdeck` or a portable `.exe`.
+#[derive(Debug, Serialize)]
+struct PackOutcome {
+    output: String,
+    title: Option<String>,
+    is_exe: bool,
+    /// Deck size for a `.slidevdeck`; executable size for an `.exe`.
+    archive_bytes: u64,
+    files: u64,
+    bytes: u64,
+}
+
+/// Build (when `source` is a project) and pack into `output`, whose
+/// extension decides `.slidevdeck` vs `.exe`. Build output is emitted as
+/// `pack-build-line` events while the build runs.
+#[tauri::command]
+async fn pack_source(
+    app: AppHandle,
+    source: packflow::Source,
+    output: String,
+) -> Result<PackOutcome, String> {
+    use tauri::Emitter;
+    let output = PathBuf::from(output);
+    let is_exe = output
+        .extension()
+        .is_some_and(|e| e.eq_ignore_ascii_case("exe"));
+    let viewer = std::env::current_exe().ok();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        let dist = match &source {
+            packflow::Source::Dist { path } => PathBuf::from(path),
+            packflow::Source::Project {
+                path,
+                manager,
+                dist,
+                ..
+            } => {
+                let app = app.clone();
+                packflow::build(Path::new(path), manager, Path::new(dist), move |line| {
+                    let _ = app.emit("pack-build-line", &line);
+                })?;
+                PathBuf::from(dist)
+            }
+        };
+        if is_exe {
+            let viewer = viewer.ok_or_else(|| t("preview.error.bundle_viewer").to_string())?;
+            // `bundle` takes a `.slidevdeck`: pack to a temp file first.
+            let temp = tempfile::NamedTempFile::new()
+                .map_err(|error| error.to_string())?
+                .into_temp_path();
+            let deck = pack_to(&dist, temp.to_path_buf())?;
+            let summary = slidev_pack_core::bundle(&viewer, &deck.output, &output, true)
+                .map_err(|error| error.to_string())?;
+            Ok(PackOutcome {
+                output: display_path(&summary.output),
+                title: summary.title,
+                is_exe: true,
+                archive_bytes: summary.bundle_bytes,
+                files: 0,
+                bytes: 0,
+            })
+        } else {
+            let summary = pack_to(&dist, output)?;
+            Ok(PackOutcome {
+                output: display_path(&summary.output),
+                title: summary.title,
+                is_exe: false,
+                archive_bytes: summary.archive_bytes,
+                files: summary.files,
+                bytes: summary.bytes,
+            })
+        }
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+
+fn pack_to(dist: &Path, output: PathBuf) -> Result<slidev_pack_core::PackSummary, String> {
+    slidev_pack_core::pack(dist, &output, None, true).map_err(|error| error.to_string())
+}
+
+/// Save dialog for [`pack_source`]: a `.slidevdeck` or a portable `.exe`
+/// next to the source, with the extension applied. `None` = cancelled.
+#[tauri::command]
+async fn pick_pack_output(
+    app: AppHandle,
+    source: packflow::Source,
+    exe: bool,
+) -> Result<Option<String>, String> {
+    let dist = match &source {
+        packflow::Source::Dist { path } => PathBuf::from(path),
+        packflow::Source::Project { dist, .. } => PathBuf::from(dist),
+    };
+    let suggested = if exe {
+        bundle_output(&slidev_pack_core::suggest_output(&dist))
+    } else {
+        slidev_pack_core::suggest_output(&dist)
+    };
+    let (title, filter, extension) = if exe {
+        (
+            t("preview.dialog.save_bundle_title"),
+            t("preview.dialog.exe_filter"),
+            "exe",
+        )
+    } else {
+        (
+            t("preview.dialog.save_title"),
+            t("preview.dialog.filter"),
+            EXTENSION,
+        )
+    };
+    Ok(pick_save_path(&app, title, &suggested, filter, extension)
+        .await
+        .map(|path| {
+            let path = ensure_extension(path, extension);
+            display_path(&path)
+        }))
 }
 
 #[tauri::command]
@@ -389,48 +517,6 @@ async fn open_deck_dialog(app: AppHandle) -> Result<Option<String>, String> {
     };
     open_deck_window(app, path.clone(), windows::Mode::Deck).await?;
     Ok(Some(path.display().to_string()))
-}
-
-#[tauri::command]
-async fn pack_dist_flow(app: AppHandle) -> Result<Option<PackResult>, String> {
-    let Some(dist) = pick_folder(&app, t("preview.dialog.choose_dist")).await else {
-        return Ok(None);
-    };
-    if !dist.join("index.html").is_file() {
-        return Err(f(
-            "preview.dialog.dist_no_index",
-            &[("path", &dist.display().to_string())],
-        ));
-    }
-
-    let suggested = slidev_pack_core::suggest_output(&dist);
-    let Some(output) = pick_save_path(
-        &app,
-        t("preview.dialog.save_title"),
-        &suggested,
-        t("preview.dialog.filter"),
-        EXTENSION,
-    )
-    .await
-    else {
-        return Ok(None);
-    };
-    let output = ensure_extension(output, EXTENSION);
-
-    let summary = tauri::async_runtime::spawn_blocking(move || {
-        slidev_pack_core::pack(&dist, &output, None, true)
-    })
-    .await
-    .map_err(|error| f("preview.error.pack_task", &[("error", &error.to_string())]))?
-    .map_err(|error| f("preview.error.pack", &[("error", &error.to_string())]))?;
-
-    Ok(Some(PackResult {
-        output: summary.output.display().to_string(),
-        files: summary.files,
-        bytes: summary.bytes,
-        archive_bytes: summary.archive_bytes,
-        title: summary.title,
-    }))
 }
 
 /// Merge a deck into a copy of this executable: one `.exe` that opens the
@@ -1101,8 +1187,11 @@ fn main() {
             open_presenter,
             open_presenter_for_window,
             open_deck_dialog,
-            pack_dist_flow,
-            bundle_deck_flow
+            bundle_deck_flow,
+            cancel_pack,
+            detect_source,
+            pack_source,
+            pick_pack_output
         ])
         .on_window_event(|window, event| match event {
             WindowEvent::CloseRequested { .. } => {
@@ -1132,6 +1221,13 @@ fn main() {
                 for path in paths {
                     if is_deck_file(path) {
                         spawn_open(window.app_handle().clone(), path.clone());
+                    } else if path.is_dir() {
+                        // The pack dialog owns directory drops: it detects
+                        // dist vs project and asks before building.
+                        use tauri::Emitter;
+                        let _ = window
+                            .app_handle()
+                            .emit("pack-drop", path.display().to_string());
                     }
                 }
             }

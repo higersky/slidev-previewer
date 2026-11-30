@@ -136,3 +136,56 @@ dialog.dialog::backdrop {
   justify-content: flex-end;
   gap: 8px;
 }
+
+
+/* Pack dialog: the detected kind line, the build log, and a vertical
+   format list (the two format labels are too long to sit side by side). */
+.pack-kind {
+  margin: -8px 0 12px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text);
+}
+
+.pack-kind[data-kind="invalid"] {
+  color: var(--error);
+}
+
+.pack-hint {
+  margin: -8px 0 16px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--muted);
+}
+
+#pack-formats .manager-choice {
+  display: flex;
+  margin: 0 0 8px;
+}
+
+.pack-log {
+  /* 9 lines + the horizontal scrollbar a wide line adds. */
+  max-height: 176px;
+  margin: 0 0 12px;
+  padding: 8px;
+  overflow: auto;
+  /* Monospace for alignment, with an explicit colour-emoji fallback so
+     emoji in build output render as glyphs instead of tofu. */
+  font: 11px/16px ui-monospace, Consolas, "Segoe UI Emoji", monospace;
+  color: var(--text);
+  /* Opaque for the same reason as the text inputs: a modal sits over a
+     scrim, and `--surface` is translucent under Mica. */
+  background: #ffffff;
+  border: 1px solid #8b919a;
+  border-radius: 4px;
+  /* Never wrap: build tools print aligned columns that a wrap would
+     scatter. Long lines scroll sideways, as in a terminal. */
+  white-space: pre;
+}
+
+@media (prefers-color-scheme: dark) {
+  .pack-log {
+    background: #23262b;
+    border-color: #656c78;
+  }
+}

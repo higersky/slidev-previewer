@@ -39,7 +39,7 @@ cargo build --release
 
 ### Windows installer
 
-Requires the Node toolchain from [Build from source](#build-from-source) with `npm install` already run, and [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or newer (7.x recommended). The script's `cargo build --release` bundles the UI through the build script.
+Requires the Node toolchain from [Build from source](#build-from-source) with `npm install` already run, and [Inno Setup](https://jrsoftware.org/isdl.php) 7.x. The script's `cargo build --release` bundles the UI through the build script.
 
 ```powershell
 pwsh installer/build-installer.ps1            # cargo build --release, then ISCC
@@ -83,9 +83,9 @@ slidev-preview                          # open the library
 slidev-preview ./q4-review.slidevdeck   # open a deck directly
 ```
 
-- **Open** a `.slidevdeck` file, or drop one onto the window. Recent decks are listed in the library.
+- **Open** a `.slidevdeck` file, or drop one onto the window. Dropping a folder packs it (see **Pack Slidev project**). Recent decks are listed in the library.
 - **New Slidev project** runs the official scaffold (`pnpm create slidev` or `npm init slidev@latest`) in a terminal window. The button appears when pnpm or npm is found on `PATH`; the scaffold's own prompts are answered in the terminal.
-- **Pack dist** picks a project's `dist` directory and a save location. It does not run `slidev build`.
+- **Pack Slidev project** takes a folder and detects what it is: a built `dist` (has `index.html`) is packed as is; a Slidev project (has `slides.md`) is built first with `<manager> run build`, with the build output shown in the dialog. The package manager is read from the lockfile (`pnpm-lock.yaml`, `yarn.lock`, `bun.lock`, `package-lock.json`), else the first of pnpm / yarn / bun / npm found on `PATH`. The output is a `.slidevdeck`, or a portable `.exe` that opens without the previewer. Folders can also be dropped onto the window; they open the same dialog with the folder filled in. Closing the dialog during a build cancels it.
 - Each deck opens in its own window. Opening the same file again focuses the existing window.
 - **Presenter window** (in the `...` menu of a recent deck, or in the menu injected at the bottom left of a deck) opens `/presenter/` for the same deck in a second window.
 - **Share** serves a deck over HTTP so phones and other machines on the LAN can view it. See [Sharing](#sharing).
@@ -209,7 +209,6 @@ All decks in one app run share the same origin, so `localStorage` and similar si
 ## Known limitations
 
 - No code signing. Windows SmartScreen may warn about the downloaded installer.
-- "Pack dist" does not run `slidev build`.
 - Remote resources (fonts, video, embedded pages) still need network access.
 - The presenter window has to be opened manually; there is no automatic placement on a second screen.
 - Media is served in ranges. A request for a very large file without a `Range` header is still read into memory as a whole.

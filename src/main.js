@@ -2,12 +2,11 @@
 // runs init(). Imports the stylesheet so Vite bundles it.
 import "./styles.css";
 import { invoke, appWindow, t, setMessages } from "./tauri.js";
-import { errorText } from "./dom.js";
-import { toast } from "./toast.js";
 import { refresh } from "./data.js";
-import { openDeckDialog, clearMissing, openDeck } from "./recents.js";
+import { openDeckDialog, clearMissing } from "./recents.js";
 import { openSettings } from "./settings.js";
 import { setScaffoldManagers } from "./new-project.js";
+import { openPackDialog, initPackDrop } from "./pack.js";
 import {
   initWindowControls,
   syncMaximizeState,
@@ -58,23 +57,9 @@ function renderHint() {
   hint.setAttribute("aria-label", t("ui.hint", spoken));
 }
 
-async function packDist() {
-  try {
-    const result = await invoke("pack_dist_flow");
-    if (!result) return;
-    await refresh();
-    toast(t("ui.packed", { path: result.output }), "ok", {
-      label: t("ui.preview"),
-      run: () => openDeck(result.output),
-    });
-  } catch (error) {
-    toast(errorText(error), "error");
-  }
-}
-
 document.getElementById("open").addEventListener("click", openDeckDialog);
 document.getElementById("empty-open").addEventListener("click", openDeckDialog);
-document.getElementById("pack").addEventListener("click", packDist);
+document.getElementById("pack").addEventListener("click", () => openPackDialog());
 document.getElementById("refresh").addEventListener("click", refresh);
 document.getElementById("clear-missing").addEventListener("click", clearMissing);
 
@@ -87,6 +72,19 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     openSettings();
   }
+});
+
+// The library is an app surface, not a page: drop the WebView's own menu
+// (Reload, Inspect, …). Text fields keep it for Cut/Copy/Paste. Deck
+// windows are untouched; they run src/deck.js instead of this module.
+document.addEventListener("contextmenu", (event) => {
+  const target = event.target;
+  const editable =
+    target instanceof HTMLElement &&
+    (target.isContentEditable ||
+      (target instanceof HTMLInputElement && !target.readOnly && !target.disabled) ||
+      (target instanceof HTMLTextAreaElement && !target.readOnly && !target.disabled));
+  if (!editable) event.preventDefault();
 });
 
 async function init() {
@@ -120,6 +118,7 @@ async function init() {
     invoke("detect_scaffold_managers")
       .then((managers) => setScaffoldManagers(managers))
       .catch(() => {});
+    initPackDrop();
   } catch {
     // Non-fatal: the version line is cosmetic.
     document.querySelector(".titlebar")?.remove();

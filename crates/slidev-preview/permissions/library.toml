@@ -21,6 +21,9 @@ commands.allow = [
   "open_presenter",
   "open_presenter_for_window",
   "open_deck_dialog",
-  "pack_dist_flow",
+  "cancel_pack",
+  "detect_source",
+  "pack_source",
+  "pick_pack_output",
   "bundle_deck_flow",
 ]

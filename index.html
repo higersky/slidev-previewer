@@ -218,6 +218,29 @@
     </dialog>
 
     <div id="menu" class="menu" role="menu" hidden></div>
+    <dialog id="pack-dialog" class="dialog" aria-labelledby="pack-title">
+        <h2 id="pack-title" data-i18n="ui.pack_title"></h2>
+        <form id="pack-form" novalidate>
+          <label class="field">
+            <span data-i18n="ui.pack_source"></span>
+            <span class="dir-row">
+              <input id="pack-path" type="text" spellcheck="false" />
+              <button id="pack-browse" class="ghost" type="button" data-i18n="ui.new_browse"></button>
+            </span>
+          </label>
+          <p id="pack-kind" class="pack-kind"></p>
+          <p id="pack-source-hint" class="pack-hint" data-i18n="ui.pack_source_hint"></p>
+          <fieldset class="field" id="pack-formats">
+            <legend data-i18n="ui.pack_format"></legend>
+          </fieldset>
+          <pre id="pack-log" class="pack-log" hidden></pre>
+          <p id="pack-error" class="dialog-error" hidden></p>
+          <div class="dialog-actions">
+            <button id="pack-cancel" class="ghost" type="button" data-i18n="ui.new_cancel"></button>
+            <button id="pack-submit" class="primary" type="submit" data-i18n="ui.pack_action"></button>
+          </div>
+        </form>
+    </dialog>
     <div id="toasts" class="toasts" role="region" data-i18n-aria="ui.notifications"></div>
     <!-- Present at load so screen readers pick up every message written
          into it; a live region inserted with its text already set is not

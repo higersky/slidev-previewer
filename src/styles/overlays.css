@@ -85,6 +85,34 @@
   }
 }
 
+/* Page-level surfaces (settings panel, modal dialog) rise a few px while
+ * fading in. Animation rather than transition: it plays on the frame
+ * `hidden` is removed / `showModal()` runs, with no JS. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+.settings:not([hidden]),
+dialog.dialog[open] {
+  animation: panel-in 0.15s ease-out;
+}
+
+/* The frost behind a modal settles in with the dialog instead of snapping:
+ * blur(0) interpolates to blur(14px) inside a keyframe. */
+@keyframes shell-dim-in {
+  from {
+    filter: blur(0) saturate(1);
+  }
+}
+
+body:has(dialog.dialog:modal) .shell,
+body:has(dialog.dialog:modal) .titlebar {
+  animation: shell-dim-in 0.15s ease-out;
+}
+
 
 .toasts {
   position: fixed;

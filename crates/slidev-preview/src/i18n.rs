@@ -64,6 +64,7 @@ mod tests {
             include_str!("../../../src/dom.js"),
             include_str!("../../../src/menu.js"),
             include_str!("../../../src/new-project.js"),
+            include_str!("../../../src/pack.js"),
             include_str!("../../../src/recents.js"),
             include_str!("../../../src/settings.js"),
             include_str!("../../../src/shares.js"),

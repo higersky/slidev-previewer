@@ -3,6 +3,7 @@
 // message key goes through here.
 
 export const invoke = window.__TAURI__?.core?.invoke;
+export const listen = window.__TAURI__?.event?.listen;
 export const appWindow = window.__TAURI__?.window?.getCurrentWindow?.();
 
 // Set once from `app_info` during init; `t()` falls back to the key itself

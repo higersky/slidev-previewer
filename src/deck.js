@@ -19,10 +19,12 @@
   // own SyncControls.vue pulls into every build; if a deck lacks them the
   // svg simply stays `currentColor`.
   const ICON_CLASS = "text-green6 dark:text-green";
+  // Carbon `popup` (a second window over the first), not `presentation-file`:
+  // Slidev uses that one for its own Play Mode button.
   const ICON =
     `<svg viewBox="0 0 32 32" width="1em" height="1em" fill="currentColor" aria-hidden="true" class="${ICON_CLASS}">` +
-    '<path d="M15 10h2v8h-2zm5 4h2v4h-2zm-10-2h2v6h-2z"></path>' +
-    '<path d="M25 4h-8V2h-2v2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v6h-4v2h10v-2h-4v-6h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H7V6h18Z"></path>' +
+    '<path d="M28 4H10a2.006 2.006 0 0 0-2 2v14a2.006 2.006 0 0 0 2 2h18a2.006 2.006 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H10V6h18Z"></path>' +
+    '<path d="M18 26H4V16h2v-2H4a2.006 2.006 0 0 0-2 2v10a2.006 2.006 0 0 0 2 2h14a2.006 2.006 0 0 0 2-2v-2h-2Z"></path>' +
     "</svg>";
 
   const isPresenterRoute = () => location.pathname.split("/").includes("presenter");

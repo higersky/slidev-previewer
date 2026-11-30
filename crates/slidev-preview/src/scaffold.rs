@@ -30,7 +30,7 @@ fn scaffold_args(manager: &str, name: &str) -> Vec<String> {
 /// A manager is usable when its `--version` runs at all. The scaffold itself
 /// is interactive (`create-slidev` prompts for a template and a name), so we
 /// only check availability here; the terminal owns the interaction.
-fn usable(manager: &str) -> bool {
+pub(crate) fn usable(manager: &str) -> bool {
     #[cfg(windows)]
     let mut command = {
         // npm ships as npm.cmd; only the shell resolves PATHEXT, so probe
@@ -60,7 +60,7 @@ fn usable(manager: &str) -> bool {
 }
 
 #[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+pub(crate) const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 /// Available package managers for the scaffold, pnpm first per the guide.
 /// The wizard lets the user choose between the ones present.

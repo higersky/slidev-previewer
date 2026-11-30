@@ -39,7 +39,7 @@ cargo build --release
 
 ### Windows 安装器
 
-需要[从源码构建](#从源码构建)里的 Node 工具链且已跑过 `npm install`，以及 [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 或更新版本（推荐 7.x）。脚本里的 `cargo build --release` 会经由 build script 打包界面。
+需要[从源码构建](#从源码构建)里的 Node 工具链且已跑过 `npm install`，以及 [Inno Setup](https://jrsoftware.org/isdl.php) 7.x。脚本里的 `cargo build --release` 会经由 build script 打包界面。
 
 ```powershell
 pwsh installer/build-installer.ps1            # cargo build --release，然后 ISCC
@@ -48,6 +48,7 @@ pwsh installer/build-installer.ps1 -SkipBuild # 只重新跑 ISCC
 
 产物为 `target/installer/slidev-packager-<version>-x64-setup.exe`。版本号从 `Cargo.toml` 读取，`-Version` 可以覆盖。安装器没有代码签名。
 
+## CLI
 ## 命令行
 
 ```bash
@@ -83,9 +84,9 @@ slidev-preview                          # 打开主窗口
 slidev-preview ./q4-review.slidevdeck   # 直接打开一份演示文稿
 ```
 
-- **打开**一个 `.slidevdeck` 文件，或者把它拖进窗口。最近打开过的演示文稿会列在主窗口里。
+- **打开**一个 `.slidevdeck` 文件，或者把它拖进窗口。拖入文件夹会走打包流程（见**打包 Slidev 项目**）。最近打开过的演示文稿会列在主窗口里。
 - **新建 Slidev** 在终端窗口里运行官方脚手架（`pnpm create slidev` 或 `npm init slidev@latest`）。在 `PATH` 里找到 pnpm 或 npm 时才显示这个按钮；脚手架自己的交互提示在终端里完成。
-- **打包 dist** 选择项目的 `dist` 目录和保存位置。它不会替你运行 `slidev build`。
+- **打包 Slidev 项目** 选一个文件夹并自动识别：已构建的 `dist`（含 `index.html`）直接打包；Slidev 项目（含 `slides.md`）先用 `<manager> run build` 构建，构建输出实时显示在对话框里。包管理器从 lockfile 读取（`pnpm-lock.yaml`、`yarn.lock`、`bun.lock`、`package-lock.json`），没有 lockfile 时按 pnpm / yarn / bun / npm 的顺序取 `PATH` 上第一个可用的。输出可以是 `.slidevdeck`，也可以是无需预览器即可打开的便携 `.exe`。文件夹也可以直接拖进窗口，同样会打开对话框并填好路径。构建过程中关闭对话框会取消构建。
 - 每份演示文稿开一个独立窗口。再次打开同一文件会聚焦已有窗口。
 - **演示者窗口**（最近记录的 `...` 菜单，或演示文稿左下角注入的菜单）为同一份演示文稿再开一个 `/presenter/` 窗口。
 - **共享**通过 HTTP 提供这份演示文稿，局域网里的手机和其他电脑可以访问。见[共享](#共享)。
@@ -209,7 +210,6 @@ slidev-preview --share ./q4-review.slidevdeck [--port 8000] [--lang zh-CN]
 ## 已知限制
 
 - 没有代码签名。Windows SmartScreen 可能对下载的安装器弹警告。
-- 「打包 dist」不会运行 `slidev build`。
 - 远程资源（字体、视频、嵌入页面）仍需联网。
 - 演示者窗口需要手动打开，没有做第二块屏幕的自动排布。
 - 媒体以分段方式提供。对超大文件发起不带 `Range` 的请求时，仍会整体读入内存。
