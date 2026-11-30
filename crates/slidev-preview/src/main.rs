@@ -27,8 +27,6 @@ use settings::SettingsStore;
 use slidev_pack_core::EXTENSION;
 
 const DECK_SCRIPT: &str = include_str!("../../../src/deck.js");
-/// Placeholder in `src/deck.js` that receives the localized button title.
-const PRESENTER_TITLE_TOKEN: &str = "__PRESENTER_TITLE__";
 
 struct AppState {
     cache_root: PathBuf,
@@ -636,11 +634,7 @@ fn create_deck_window(
             None => builder,
         };
         let builder = if inject_presenter_button {
-            let script = DECK_SCRIPT.replace(
-                PRESENTER_TITLE_TOKEN,
-                &i18n::t("ui.presenter").replace('"', "&quot;"),
-            );
-            builder.initialization_script(script)
+            builder.initialization_script(DECK_SCRIPT)
         } else {
             builder
         };

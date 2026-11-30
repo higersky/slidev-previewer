@@ -12,23 +12,43 @@
   if (!isDeckLocation) return;
 
   const ATTR = "data-slidev-pack-presenter";
-  // Replaced with the localized `ui.presenter` message when the script is
-  // injected (see create_deck_window); safe static default for raw loads.
-  const TITLE = "__PRESENTER_TITLE__";
+  // Slidev's own controls are English regardless of the viewer's language.
+  const TITLE = "Open Presenter Window (Slidev Preview)";
+  // Same green as Slidev's sync control, so the icon stands out from the
+  // monochrome buttons around it. These are UnoCSS utilities that Slidev's
+  // own SyncControls.vue pulls into every build; if a deck lacks them the
+  // svg simply stays `currentColor`.
+  const ICON_CLASS = "text-green6 dark:text-green";
   const ICON =
-    '<svg viewBox="0 0 32 32" width="1em" height="1em" fill="currentColor" aria-hidden="true">' +
+    `<svg viewBox="0 0 32 32" width="1em" height="1em" fill="currentColor" aria-hidden="true" class="${ICON_CLASS}">` +
     '<path d="M15 10h2v8h-2zm5 4h2v4h-2zm-10-2h2v6h-2z"></path>' +
     '<path d="M25 4h-8V2h-2v2H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8v6h-4v2h10v-2h-4v-6h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2m0 16H7V6h18Z"></path>' +
     "</svg>";
 
   const isPresenterRoute = () => location.pathname.split("/").includes("presenter");
 
-  function findPresenterButton() {
-    return [...document.querySelectorAll("button.slidev-icon-btn")].find((button) =>
-      /presenter|演示者|演讲者/i.test(
-        `${button.title || ""} ${button.textContent || ""}`,
-      ),
-    );
+  function isPresenterEnabled() {
+    // Slidev registers the `presenter` route only when presenter mode is
+    // enabled (client/setup/routes.ts).
+    try {
+      const router =
+        document.querySelector("#app")?.__vue_app__?.config?.globalProperties
+          ?.$router;
+      if (router) return router.hasRoute("presenter");
+    } catch {
+      // Unreadable router: assume enabled, as with the Slidev default.
+    }
+    return true;
+  }
+
+  function findNav() {
+    // Slidev's bottom-left nav. Slide content may render its own <nav>, so
+    // pick the one that holds icon buttons.
+    for (const nav of document.querySelectorAll("nav")) {
+      const buttons = nav.querySelectorAll("button.slidev-icon-btn");
+      if (buttons.length) return { nav, buttons: [...buttons] };
+    }
+    return null;
   }
 
   function removeButton() {
@@ -44,10 +64,9 @@
       }
       if (document.querySelector(`[${ATTR}]`)) return;
 
-      // Only extend Slidev's own presenter control, so decks with presenter
-      // disabled keep their normal menu.
-      const anchor = findPresenterButton();
-      if (!anchor?.parentElement) return;
+      if (!isPresenterEnabled()) return;
+      const target = findNav();
+      if (!target) return;
 
       const button = document.createElement("button");
       button.type = "button";
@@ -70,7 +89,23 @@
         }
       });
 
-      anchor.after(button);
+      // Right after Slidev's own presenter button when it is there; else in
+      // its slot, which is the first button past the second vertical divider
+      // (NavControls.vue: | cursor drawing | Play Presenter …). Failing
+      // both, at the end of the nav.
+      const own = target.buttons.find((b) => /presenter|演示者|演讲者/i.test(b.title));
+      const dividers = target.nav.querySelectorAll(".w-1px");
+      const secondDivider = dividers[1];
+      const slot =
+        secondDivider &&
+        target.buttons.find(
+          (b) =>
+            secondDivider.compareDocumentPosition(b) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        );
+      if (own) own.after(button);
+      else if (slot) slot.before(button);
+      else target.nav.appendChild(button);
     } catch {
       // Injection is optional; ignore any DOM/API incompatibility.
     }
