@@ -17,7 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           # Vite 8 requires ^20.19 || >=22.12
-          node-version: 22
+          node-version: 26
 
       - uses: dtolnay/rust-toolchain@stable
         with:
