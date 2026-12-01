@@ -1,4 +1,4 @@
-﻿; Inno Setup installer for Slidev Packager (Windows).
+﻿; Inno Setup installer for Slidev Previewer (Windows).
 ;
 ; Build via installer/build-installer.ps1, or directly:
 ;   ISCC.exe installer\slidev-preview.iss
@@ -11,7 +11,7 @@
   #define MyAppVersion "0.1.0"
 #endif
 
-#define MyAppName "Slidev Preview"
+#define MyAppName "Slidev Previewer"
 #define MyAppExeName "slidev-preview.exe"
 ; Stable AppId: uninstall + upgrade detection rely on it across versions.
 #define MyAppId "{{6C4B4D64-FC7E-4F0B-A745-9AFD4DCC39E8}"
@@ -27,7 +27,7 @@
 AppId={#MyAppId}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-AppPublisher=Slidev Packager
+AppPublisher=Slidev Previewer
 ; Blocks setup while a running instance holds the single-instance mutex;
 ; the default "close the application" wizard page then handles it.
 AppMutex={#MyAppMutex}
@@ -45,7 +45,7 @@ UninstallDisplayName={#MyAppName}
 UninstallDisplayIcon={app}\{#MyAppExeName}
 SetupIconFile=..\crates\slidev-preview\icons\icon.ico
 OutputDir=..\target\installer
-OutputBaseFilename=slidev-packager-{#MyAppVersion}-x64-setup
+OutputBaseFilename=slidev-previewer-{#MyAppVersion}-x64-setup
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes
@@ -64,9 +64,9 @@ Name: "chinesesimplified"; MessagesFile: "compiler:Languages\ChineseSimplified.i
 ; "<language name>.<message>", the name matching the [Languages] entry.
 ; Missing languages fall back to the unprefixed default.
 [CustomMessages]
-AssociateTask=Associate .slidevdeck files with Slidev Preview
+AssociateTask=Associate .slidevdeck files with Slidev Previewer
 AddPathTask=Add install directory to PATH (slidev-pack command)
-chinesesimplified.AssociateTask=将 .slidevdeck 文件关联到 Slidev Preview
+chinesesimplified.AssociateTask=将 .slidevdeck 文件关联到 Slidev Previewer
 chinesesimplified.AddPathTask=将安装目录加入 PATH（slidev-pack 命令）
 
 [Tasks]
@@ -102,7 +102,7 @@ begin
     if not WebView2RuntimeInstalled() then
     begin
         if MsgBox(
-            'Slidev Preview needs the Microsoft Edge WebView2 Runtime, which is not installed.' + #13#10#13#10 +
+            'Slidev Previewer needs the Microsoft Edge WebView2 Runtime, which is not installed.' + #13#10#13#10 +
             'Click OK to open the official download page (go.microsoft.com/fwlink), then rerun this installer after installing the runtime.',
             mbConfirmation, MB_OKCANCEL) = IDOK then
             ShellExec('open', 'https://go.microsoft.com/fwlink/p/?LinkId=2124703', '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);

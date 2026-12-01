@@ -1,4 +1,4 @@
-# Slidev Packager
+# Slidev Previewer
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -27,7 +27,7 @@ slidev build  ->  dist/  ->  slidev-pack  ->  deck.slidevdeck  ->  slidev-previe
 
 ### 安装
 
-**Windows**：从 Releases 页面下载安装器。安装到当前用户的 `%LocalAppData%\Programs\Slidev Preview`，不需要管理员权限。可选任务可以把安装目录加入 `PATH`，以及关联 `.slidevdeck` 文件。
+**Windows**：从 Releases 页面下载安装器。安装到当前用户的 `%LocalAppData%\Programs\Slidev Previewer`，不需要管理员权限。可选任务可以把安装目录加入 `PATH`，以及关联 `.slidevdeck` 文件。
 
 #### 从源码构建
 
@@ -53,7 +53,7 @@ pwsh installer/build-installer.ps1            # cargo build --release，然后 I
 pwsh installer/build-installer.ps1 -SkipBuild # 只重新跑 ISCC
 ```
 
-产物为 `target/installer/slidev-packager-<version>-x64-setup.exe`。版本号默认取自 `Cargo.toml`，`-Version` 可覆盖。安装器没有代码签名。
+产物为 `target/installer/slidev-previewer-<version>-x64-setup.exe`。版本号默认取自 `Cargo.toml`，`-Version` 可覆盖。安装器没有代码签名。
 
 ## 使用
 

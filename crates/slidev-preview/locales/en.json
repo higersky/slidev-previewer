@@ -1,5 +1,5 @@
 {
-  "preview.app_name": "Slidev Preview",
+  "preview.app_name": "Slidev Previewer",
   "preview.presenter_window_title": "{title} · Presenter",
   "preview.error.not_file": "Not a file: {path}",
   "preview.error.open": "Cannot open {path}: {error}",
@@ -25,7 +25,7 @@
   "preview.dialog.save_bundle_title": "Save a portable deck",
   "preview.dialog.filter": "Slidev deck",
   "preview.dialog.exe_filter": "Executable",
-  "preview.cli.help": "Slidev Preview {version}\nUsage:\n  slidev-preview [deck.slidevdeck]            Open the graphical previewer\n  slidev-preview --share <file> [--port N] [--lang zh-CN]   Share over HTTP on the LAN (random port by default)",
+  "preview.cli.help": "Slidev Previewer {version}\nUsage:\n  slidev-preview [deck.slidevdeck]            Open the graphical previewer\n  slidev-preview --share <file> [--port N] [--lang zh-CN]   Share over HTTP on the LAN (random port by default)",
   "preview.cli.share_requires_path": "--share requires a .slidevdeck path",
   "preview.cli.port_requires_value": "--port requires a port number",
   "preview.cli.port_invalid": "Invalid port number",
@@ -37,7 +37,7 @@
   "preview.error.file_missing": "File does not exist: {path}",
   "preview.error.tempdir": "Cannot create a temporary directory: {error}",
   "preview.error.runtime": "Cannot start the runtime: {error}",
-  "preview.error.startup": "Failed to start Slidev Preview",
+  "preview.error.startup": "Failed to start Slidev Previewer",
   "preview.share.started": "\"{title}\" is now shared at:\n",
   "preview.share.footer": "\nPress Ctrl+C to stop sharing. The link contains the access key; share it only with people you trust.",
   "preview.server.stopped": "Share server stopped: {error}",
@@ -66,7 +66,7 @@
   "ui.window_restore": "Restore",
   "ui.window_close": "Close",
   "ui.assoc_title": "File association",
-  "ui.assoc_desc": "Associate .slidevdeck with Slidev Preview so double-clicking a deck opens it. The association is written per-user only.",
+  "ui.assoc_desc": "Associate .slidevdeck with Slidev Previewer so double-clicking a deck opens it. The association is written per-user only.",
   "ui.assoc_on": "Associated",
   "ui.assoc_off": "Not associated",
   "ui.assoc_unsupported": "Runtime association is not supported on this platform",
@@ -98,7 +98,7 @@
   "ui.pack_kind_project_built": "Slidev project — {manager} run build again (dist found)",
   "ui.pack_kind_invalid": "Not a Slidev project or build output folder",
   "ui.pack_format": "Output format",
-  "ui.pack_format_deck": "Slidev deck (.slidevdeck) — opens with Slidev Preview",
+  "ui.pack_format_deck": "Slidev deck (.slidevdeck) — opens with Slidev Previewer",
   "ui.pack_format_exe": "Portable .exe — opens on its own, no previewer needed",
   "ui.pack_building": "Building…",
   "ui.pack_packing": "Packing…",
@@ -147,8 +147,8 @@
   "ui.bundle": "Export as portable .exe",
   "ui.bundled": "Saved {path} ({size})",
   "ui.preview": "Preview",
-  "ui.meta": "Slidev Preview {version} · .{extension}",
+  "ui.meta": "Slidev Previewer {version} · .{extension}",
   "ui.tauri_unavailable": "Tauri interface unavailable",
   "ui.hint": "{modifier} + {key} to open",
-  "ui.app_name": "Slidev Preview"
+  "ui.app_name": "Slidev Previewer"
 }

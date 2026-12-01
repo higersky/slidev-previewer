@@ -1,4 +1,4 @@
-# Builds the Slidev Packager Windows installer (Inno Setup).
+# Builds the Slidev Previewer Windows installer (Inno Setup).
 #
 # Usage:
 #   pwsh installer/build-installer.ps1            # build Rust + installer
@@ -61,5 +61,5 @@ if ($LASTEXITCODE -ne 0) {
     throw "ISCC failed with exit code $LASTEXITCODE"
 }
 
-$out = Join-Path $repo "target/installer/slidev-packager-$Version-x64-setup.exe"
+$out = Join-Path $repo "target/installer/slidev-previewer-$Version-x64-setup.exe"
 Write-Host "Installer written to $out"

@@ -60,5 +60,5 @@ jobs:
       - name: Update release
         uses: softprops/action-gh-release@v3
         with:
-          files: target/installer/slidev-packager-*-x64-setup.exe
+          files: target/installer/slidev-previewer-*-x64-setup.exe
           generate_release_notes: true

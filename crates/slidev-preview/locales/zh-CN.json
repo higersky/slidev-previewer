@@ -1,5 +1,5 @@
 {
-  "preview.app_name": "Slidev Preview",
+  "preview.app_name": "Slidev Previewer",
   "preview.presenter_window_title": "{title} · 演示者",
   "preview.error.not_file": "不是文件: {path}",
   "preview.error.open": "无法打开 {path}: {error}",
@@ -25,7 +25,7 @@
   "preview.dialog.save_bundle_title": "保存便携演示文稿",
   "preview.dialog.filter": "Slidev 演示文稿",
   "preview.dialog.exe_filter": "可执行文件",
-  "preview.cli.help": "Slidev Preview {version}\n用法:\n  slidev-preview [演示文稿.slidevdeck]       打开图形界面预览\n  slidev-preview --share <文件> [--port N] [--lang zh-CN]   通过 HTTP 共享给局域网（默认随机端口）",
+  "preview.cli.help": "Slidev Previewer {version}\n用法:\n  slidev-preview [演示文稿.slidevdeck]       打开图形界面预览\n  slidev-preview --share <文件> [--port N] [--lang zh-CN]   通过 HTTP 共享给局域网（默认随机端口）",
   "preview.cli.share_requires_path": "--share 需要一个 .slidevdeck 路径",
   "preview.cli.port_requires_value": "--port 需要一个端口号",
   "preview.cli.port_invalid": "端口号无效",
@@ -37,7 +37,7 @@
   "preview.error.file_missing": "文件不存在: {path}",
   "preview.error.tempdir": "无法创建临时目录: {error}",
   "preview.error.runtime": "无法启动运行时: {error}",
-  "preview.error.startup": "启动 Slidev Preview 失败",
+  "preview.error.startup": "启动 Slidev Previewer 失败",
   "preview.share.started": "《{title}》已共享，使用以下地址访问：\n",
   "preview.share.footer": "\nCtrl+C 停止共享。链接中包含访问密钥，请只发给信任的人。",
   "preview.server.stopped": "共享服务已停止: {error}",
@@ -66,7 +66,7 @@
   "ui.window_restore": "还原",
   "ui.window_close": "关闭",
   "ui.assoc_title": "文件关联",
-  "ui.assoc_desc": "把 .slidevdeck 关联到 Slidev Preview，双击文件即可打开。关联只写入当前用户配置。",
+  "ui.assoc_desc": "把 .slidevdeck 关联到 Slidev Previewer，双击文件即可打开。关联只写入当前用户配置。",
   "ui.assoc_on": "已关联",
   "ui.assoc_off": "未关联",
   "ui.assoc_unsupported": "当前平台不支持运行时关联",
@@ -98,7 +98,7 @@
   "ui.pack_kind_project_built": "Slidev 项目 — 重新运行 {manager} run build（已找到 dist）",
   "ui.pack_kind_invalid": "不是 Slidev 项目或构建产物文件夹",
   "ui.pack_format": "输出格式",
-  "ui.pack_format_deck": "Slidev 演示文稿（.slidevdeck） — 用 Slidev Preview 打开",
+  "ui.pack_format_deck": "Slidev 演示文稿（.slidevdeck） — 用 Slidev Previewer 打开",
   "ui.pack_format_exe": "便携 .exe — 双击即可打开，无需预览器",
   "ui.pack_building": "正在构建…",
   "ui.pack_packing": "正在打包…",
@@ -147,8 +147,8 @@
   "ui.bundle": "导出为便携 .exe",
   "ui.bundled": "已保存 {path}（{size}）",
   "ui.preview": "预览",
-  "ui.meta": "Slidev Preview {version} · .{extension}",
+  "ui.meta": "Slidev Previewer {version} · .{extension}",
   "ui.tauri_unavailable": "Tauri 接口不可用",
   "ui.hint": "{modifier} + {key} 打开",
-  "ui.app_name": "Slidev Preview"
+  "ui.app_name": "Slidev Previewer"
 }

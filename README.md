@@ -1,4 +1,4 @@
-# Slidev Packager
+# Slidev Previewer
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
@@ -27,7 +27,7 @@ slidev build  ->  dist/  ->  slidev-pack  ->  deck.slidevdeck  ->  slidev-previe
 
 ### Install
 
-**Windows**: download the installer from the Releases page. It installs into `%LocalAppData%\Programs\Slidev Preview` for the current user, without admin rights. Optional tasks add the install directory to `PATH` and associate `.slidevdeck` files.
+**Windows**: download the installer from the Releases page. It installs into `%LocalAppData%\Programs\Slidev Previewer` for the current user, without admin rights. Optional tasks add the install directory to `PATH` and associate `.slidevdeck` files.
 
 #### Build from source
 
@@ -53,7 +53,7 @@ pwsh installer/build-installer.ps1            # cargo build --release, then ISCC
 pwsh installer/build-installer.ps1 -SkipBuild # re-run ISCC only
 ```
 
-The result is `target/installer/slidev-packager-<version>-x64-setup.exe`. The version comes from `Cargo.toml` unless `-Version` is given. The installer is not code-signed.
+The result is `target/installer/slidev-previewer-<version>-x64-setup.exe`. The version comes from `Cargo.toml` unless `-Version` is given. The installer is not code-signed.
 
 ## Usage
 

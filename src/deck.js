@@ -13,7 +13,7 @@
 
   const ATTR = "data-slidev-pack-presenter";
   // Slidev's own controls are English regardless of the viewer's language.
-  const TITLE = "Open Presenter Window (Slidev Preview)";
+  const TITLE = "Open Presenter Window (Slidev Previewer)";
   // Same green as Slidev's sync control, so the icon stands out from the
   // monochrome buttons around it. These are UnoCSS utilities that Slidev's
   // own SyncControls.vue pulls into every build; if a deck lacks them the

@@ -240,7 +240,7 @@ mod platform {
 
     fn desktop_entry(paths: &Paths) -> String {
         format!(
-            "[Desktop Entry]\nType=Application\nName=Slidev Preview\nComment={}\nExec={} %f\nIcon=slidev-preview\nTerminal=false\nCategories=Office;Viewer;\nMimeType={};\n",
+            "[Desktop Entry]\nType=Application\nName=Slidev Previewer\nComment={}\nExec={} %f\nIcon=slidev-preview\nTerminal=false\nCategories=Office;Viewer;\nMimeType={};\n",
             t("preview.assoc.mime_comment"),
             desktop_quote(&paths.exe),
             MIME
